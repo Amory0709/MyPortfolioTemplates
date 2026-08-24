@@ -83,13 +83,13 @@
     .socials svg { width: 18px; height: 18px; display: block; }
 
     /* =========================================================
-       Hero (3D Macintosh + ground reflection)
+       Hero — single 3D scene with Mac + 8 floppies
        ========================================================= */
     .hero {
       position: relative;
       width: 100%;
       margin: 0;
-      padding: 10px 0 0;
+      padding: 8px 0 0;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -97,8 +97,8 @@
     .hero-canvas-wrap {
       position: relative;
       width: 100%;
-      max-width: 620px;
-      aspect-ratio: 5 / 4;
+      max-width: 780px;
+      aspect-ratio: 4 / 3;
     }
     .hero-3d {
       width: 100%;
@@ -107,49 +107,51 @@
       cursor: grab;
     }
     .hero-3d:active { cursor: grabbing; }
+    .hero-3d.hover-floppy { cursor: pointer; }
 
-    /* Ground reflection (pure CSS, beneath the Mac) */
-    .hero-reflection {
+    /* Subtle floor shadow beneath the whole composition */
+    .hero-shadow {
       position: absolute;
-      bottom: 8%;
-      left: 18%;
-      right: 18%;
-      height: 12%;
-      background: radial-gradient(ellipse at center, rgba(0,0,0,0.20) 0%, rgba(0,0,0,0.08) 35%, rgba(0,0,0,0) 72%);
+      bottom: 6%;
+      left: 10%;
+      right: 10%;
+      height: 8%;
+      background: radial-gradient(ellipse at center, rgba(0,0,0,0.16) 0%, rgba(0,0,0,0.06) 40%, rgba(0,0,0,0) 75%);
       pointer-events: none;
       z-index: 1;
     }
 
     /* =========================================================
-       Screen HTML overlay (sits ON TOP of the 3D screen)
-       Position is driven each frame by JS via Vector3.project().
+       Screen HTML overlay (positioned each frame via Vector3.project)
        ========================================================= */
     .screen-overlay {
       position: absolute;
-      left: 0;
-      top: 0;
-      transform-origin: 0 0;
       pointer-events: none;
-      will-change: transform, width, height;
       z-index: 3;
+      /* Anchored to the visible Mac screen area in the 3D canvas. */
+      left: 33%;
+      top: 19%;
+      width: 34%;
+      height: 30%;
     }
     .screen-inner {
       position: relative;
       width: 100%;
       height: 100%;
-      border-radius: 4px;
+      border-radius: 3px;
       overflow: hidden;
-      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.25);
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.30);
     }
 
-    /* ---- Default state: MacOS desktop ---- */
+    /* ---- Default state: classic MacOS desktop ---- */
     .os-desktop {
       position: absolute;
       inset: 0;
-      background: linear-gradient(180deg, #c8c8c8 0%, #b8b8b8 100%);
+      background: linear-gradient(180deg, #c8c8c8 0%, #b0b0b0 100%);
       display: flex;
       flex-direction: column;
       font-family: "Chicago", "Charcoal", "Geneva", "Courier New", monospace;
+      transition: opacity 220ms ease;
     }
     .os-menubar {
       display: flex;
@@ -241,20 +243,20 @@
       border: 1px solid #888;
     }
 
-    /* ---- Active state: portfolio card ---- */
-    .os-card {
+    /* ---- Project card (active state — shown when a floppy is inserted) ---- */
+    .project-card {
       position: absolute;
       inset: 0;
       background: #fafafa;
-      padding: 7% 7% 7% 7%;
+      padding: 6% 6% 6% 6%;
       display: flex;
       flex-direction: column;
       gap: 3%;
       opacity: 0;
-      transition: opacity 250ms ease 150ms;
+      transition: opacity 280ms ease 150ms;
     }
-    .os-card.visible { opacity: 1; }
-    .os-card-row1 {
+    .project-card.visible { opacity: 1; }
+    .pc-row1 {
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -262,42 +264,42 @@
       color: #111;
       font-weight: 500;
     }
-    .os-card-logo {
+    .pc-logo {
       font-size: 9px;
       font-weight: 700;
       letter-spacing: 0.02em;
     }
-    .os-card-nav {
+    .pc-nav {
       display: flex;
       gap: 8%;
       font-size: 7px;
     }
-    .os-card-body {
+    .pc-body {
       display: flex;
       gap: 4%;
       flex: 1;
       align-items: stretch;
     }
-    .os-card-left {
-      flex: 0 0 50%;
+    .pc-left {
+      flex: 0 0 52%;
       display: flex;
       flex-direction: column;
       justify-content: center;
       gap: 4%;
     }
-    .os-card-title {
+    .pc-title {
       font-size: 11px;
       line-height: 1.15;
       font-weight: 700;
       color: #111;
       letter-spacing: -0.01em;
     }
-    .os-card-desc {
+    .pc-desc {
       font-size: 6px;
-      line-height: 1.4;
+      line-height: 1.45;
       color: #555;
     }
-    .os-card-cta {
+    .pc-cta {
       display: inline-block;
       background: #111;
       color: #fff;
@@ -307,168 +309,35 @@
       font-weight: 600;
       align-self: flex-start;
       margin-top: 2%;
+      transition: background 0.2s;
     }
-    .os-card-right {
+    .pc-cta:hover { background: #333; }
+    .pc-right {
       flex: 1;
       position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
-    }
-    .os-card-shapes {
-      position: relative;
-      width: 100%;
-      height: 100%;
-    }
-    .os-card-shapes .shape {
-      position: absolute;
-    }
-    .os-card-shapes .sphere {
-      width: 22%;
-      aspect-ratio: 1;
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 30%, #fdd835 0%, #f9a825 60%, #c17900 100%);
-      box-shadow: 4% 6% 0 rgba(0,0,0,0.08);
-      top: 8%;
-      left: 28%;
-      z-index: 3;
-    }
-    .os-card-shapes .cube {
-      width: 24%;
-      aspect-ratio: 1;
-      background: linear-gradient(135deg, #fafafa 0%, #e0e0e0 100%);
-      box-shadow: 4% 6% 0 rgba(0,0,0,0.10);
-      top: 38%;
-      left: 30%;
-      z-index: 2;
-    }
-    .os-card-shapes .cylinder {
-      width: 40%;
-      aspect-ratio: 1.6;
-      border-radius: 50%;
-      background: linear-gradient(180deg, #64b5f6 0%, #1e88e5 50%, #0d47a1 100%);
-      box-shadow: 4% 6% 0 rgba(0,0,0,0.10);
-      top: 55%;
-      left: 15%;
-      z-index: 1;
-    }
-    .os-card-shapes .pyramid {
-      /* Use SVG inline for the triangle so percentage sizing actually works */
-      width: 32%;
-      top: 20%;
-      left: 50%;
-      filter: drop-shadow(4% 6% 4% rgba(0,0,0,0.12));
-      z-index: 2;
-    }
-    .os-card-shapes .pyramid svg { width: 100%; height: auto; display: block; }
-
-    /* Default state visible/invisible */
-    .os-desktop { transition: opacity 200ms ease; }
-    .os-card { pointer-events: none; }
-    .screen-inner.has-card .os-desktop { opacity: 0; }
-    .screen-inner.has-card .os-card { opacity: 1; pointer-events: auto; }
-
-    /* =========================================================
-       Floppy row (8 floppies, 5 columns)
-       ========================================================= */
-    .floppy-row {
-      position: relative;
-      width: 100%;
-      margin: -10px 0 0;
-      padding: 0 0 30px;
-      display: grid;
-      grid-template-columns: repeat(8, 1fr);
-      gap: 16px;
-      align-items: end;
-      z-index: 4;
-    }
-    .floppy-card {
-      cursor: pointer;
-      transition: transform 0.35s cubic-bezier(.4,0,.2,1), filter 0.35s;
-      position: relative;
-      outline: none;
-      width: 100%;
-      aspect-ratio: 3 / 4;
-      filter: drop-shadow(0 12px 26px rgba(0,0,0,0.10));
-    }
-    .floppy-3d {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-    .floppy-card:hover, .floppy-card:focus-visible, .floppy-card.active {
-      transform: translateY(-14px);
-      filter: drop-shadow(0 26px 44px rgba(0,0,0,0.20));
-    }
-
-    /* =========================================================
-       Project side panel (slides out on hover/active)
-       ========================================================= */
-    .side-panel {
-      position: fixed;
-      top: 50%;
-      right: 36px;
-      transform: translateY(-50%) translateX(20px);
-      width: 360px;
-      background: #fff;
-      border-radius: 14px;
-      box-shadow: 0 24px 64px rgba(0,0,0,0.12), 0 2px 6px rgba(0,0,0,0.06);
-      padding: 28px 28px 24px;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.3s, transform 0.35s cubic-bezier(.4,0,.2,1);
-      z-index: 20;
-    }
-    .side-panel.visible {
-      opacity: 1;
-      transform: translateY(-50%) translateX(0);
-      pointer-events: auto;
-    }
-    .side-cover {
-      width: calc(100% + 56px);
-      margin: -28px -28px 18px;
-      height: 180px;
-      border-radius: 14px 14px 0 0;
-      background-size: cover;
-      background-position: center;
-      position: relative;
+      border-radius: 2px;
       overflow: hidden;
     }
-    .side-label {
-      font-size: 11px;
-      font-weight: 500;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: #888;
-      margin-bottom: 8px;
+    .pc-cover {
+      position: absolute;
+      inset: 0;
+      transition: opacity 280ms ease;
     }
-    .side-title {
-      font-size: 24px;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-      color: #111;
-      margin: 0 0 10px;
+    .pc-cover::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(0,0,0,0.10) 100%);
     }
-    .side-desc {
-      font-size: 14px;
-      line-height: 1.55;
-      color: #444;
-      margin: 0 0 18px;
-    }
-    .side-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 13px;
-      font-weight: 500;
-      color: #111;
-      border-top: 1px solid #eee;
-      padding-top: 14px;
-      width: 100%;
-      transition: color 0.2s;
-    }
-    .side-link:hover { color: #555; }
-    .side-link svg { margin-left: auto; }
+
+    /* Default visibility / crossfade */
+    .os-desktop { opacity: 1; }
+    .project-card { pointer-events: none; }
+    .screen-inner.has-project .os-desktop { opacity: 0; }
+    .screen-inner.has-project .project-card { opacity: 1; pointer-events: auto; }
 
     /* =========================================================
        Footer
@@ -476,21 +345,18 @@
     .footer {
       border-top: 1px solid #e5e5e5;
       padding: 18px 0;
+      margin-top: 12px;
       font-size: 11px;
       color: #888;
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
+      gap: 20px;
     }
-    .footer a { color: #555; text-decoration: underline; }
+    .footer a { text-decoration: underline; }
     .footer .credit-block { display: flex; flex-direction: column; gap: 2px; max-width: 70%; }
     .footer .credit-block span { line-height: 1.5; }
 
-    /* =========================================================
-       Loading fallback
-       ========================================================= */
+    /* Loading fallback */
     .no-webgl-fallback {
       display: none;
       width: 100%;
@@ -507,29 +373,20 @@
        ========================================================= */
     @media (max-width: 1100px) {
       .nav { gap: 28px; }
-      .floppy-row { grid-template-columns: repeat(8, 1fr); gap: 10px; }
     }
     @media (max-width: 900px) {
       .page { padding: 0 24px 40px; }
       .header { padding-top: 20px; }
       .nav { gap: 18px; font-size: 11px; letter-spacing: 0.10em; }
       .brand { font-size: 22px; }
-      .floppy-row { grid-template-columns: repeat(4, 1fr); gap: 10px; }
       .side-panel { right: 16px; left: 16px; width: auto; }
     }
     @media (max-width: 600px) {
       .socials { display: none; }
       .brand-sub { display: none; }
-      .floppy-row { grid-template-columns: repeat(4, 1fr); gap: 8px; }
       .nav { gap: 14px; font-size: 10px; }
       .footer { flex-direction: column; align-items: flex-start; }
-      .hero-canvas-wrap { max-width: 360px; }
-      .side-panel { display: none !important; }
-    }
-    @media (max-width: 420px) {
-      .hero-canvas-wrap { max-width: 320px; }
-      .page { padding: 0 16px 32px; }
-      .floppy-row { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+      .hero-canvas-wrap { max-width: 100%; }
     }
   </style>
 </head>
@@ -563,16 +420,16 @@
       </div>
     </header>
 
-    <!-- =================== HERO =================== -->
-    <section class="hero" aria-label="Macintosh 128K hero">
-      <div class="hero-canvas-wrap" id="heroWrap">
-        <canvas class="hero-3d" id="hero3d" aria-label="3D Macintosh 128K"></canvas>
+    <!-- =================== HERO (single 3D scene) =================== -->
+    <section class="hero" aria-label="Macintosh 128K portfolio">
+      <div class="hero-canvas-wrap">
+        <canvas class="hero-3d" id="hero3d" aria-label="3D scene with Macintosh 128K and project floppies"></canvas>
 
         <!-- Screen HTML overlay (positioned by JS each frame) -->
         <div class="screen-overlay" id="screenOverlay" aria-hidden="true">
           <div class="screen-inner" id="screenInner">
 
-            <!-- Default state: classic Mac desktop -->
+            <!-- Default state: classic MacOS desktop -->
             <div class="os-desktop">
               <div class="os-menubar">
                 <span class="apple">&#xF8FF;</span>
@@ -593,35 +450,24 @@
               </div>
             </div>
 
-            <!-- Active state: portfolio card -->
-            <div class="os-card" id="osCard">
-              <div class="os-card-row1">
-                <span class="os-card-logo">EA</span>
-                <span class="os-card-nav">
+            <!-- Active state: project card (rendered when a floppy is inserted) -->
+            <div class="project-card" id="projectCard">
+              <div class="pc-row1">
+                <span class="pc-logo">AM</span>
+                <span class="pc-nav">
                   <a href="#work">Work</a>
                   <a href="#about">About</a>
-                  <a href="#blog">Blog</a>
                   <a href="#contact">Contact</a>
                 </span>
               </div>
-              <div class="os-card-body">
-                <div class="os-card-left">
-                  <div class="os-card-title">Designing<br/>for the web.</div>
-                  <div class="os-card-desc">Hi, I'm Elliot Alderson. I design and build beautiful, minimal web experiences.</div>
-                  <a class="os-card-cta" href="#work">View my work</a>
+              <div class="pc-body">
+                <div class="pc-left">
+                  <div class="pc-title" id="pcTitle">—</div>
+                  <div class="pc-desc" id="pcDesc">—</div>
+                  <a class="pc-cta" id="pcCta" href="#" target="_blank" rel="noopener">View project →</a>
                 </div>
-                <div class="os-card-right">
-                  <div class="os-card-shapes">
-                    <div class="shape pyramid">
-                      <svg viewBox="0 0 100 120" preserveAspectRatio="xMidYMax meet">
-                        <polygon points="50,8 95,115 5,115" fill="#e53935"/>
-                        <polygon points="50,8 95,115 50,115" fill="#c62828" opacity="0.85"/>
-                      </svg>
-                    </div>
-                    <div class="shape sphere"></div>
-                    <div class="shape cube"></div>
-                    <div class="shape cylinder"></div>
-                  </div>
+                <div class="pc-right">
+                  <div class="pc-cover" id="pcCover"></div>
                 </div>
               </div>
             </div>
@@ -629,50 +475,10 @@
           </div>
         </div>
 
-        <div class="hero-reflection"></div>
+        <div class="hero-shadow"></div>
         <div class="no-webgl-fallback">WebGL unavailable — please enable hardware acceleration</div>
       </div>
     </section>
-
-    <!-- =================== FLOPPIES (8) =================== -->
-    <section class="floppy-row" id="work" aria-label="Project floppies">
-      <button class="floppy-card" data-project="0" data-color="red" aria-label="Sound of Humanity">
-        <canvas class="floppy-3d" data-floppy="0" aria-label="Sound of Humanity 3D floppy"></canvas>
-      </button>
-      <button class="floppy-card" data-project="1" data-color="orange" aria-label="Electoral Map">
-        <canvas class="floppy-3d" data-floppy="1" aria-label="Electoral Map 3D floppy"></canvas>
-      </button>
-      <button class="floppy-card" data-project="2" data-color="yellow" aria-label="BLUEbikes Availability">
-        <canvas class="floppy-3d" data-floppy="2" aria-label="BLUEbikes 3D floppy"></canvas>
-      </button>
-      <button class="floppy-card" data-project="3" data-color="green" aria-label="3D Asset Editor">
-        <canvas class="floppy-3d" data-floppy="3" aria-label="3D Asset Editor 3D floppy"></canvas>
-      </button>
-      <button class="floppy-card" data-project="4" data-color="blue" aria-label="MeshBVH X-Ray">
-        <canvas class="floppy-3d" data-floppy="4" aria-label="MeshBVH X-Ray 3D floppy"></canvas>
-      </button>
-      <button class="floppy-card" data-project="5" data-color="purple" aria-label="Project 6">
-        <canvas class="floppy-3d" data-floppy="5" aria-label="Project 6 3D floppy"></canvas>
-      </button>
-      <button class="floppy-card" data-project="6" data-color="pink" aria-label="Project 7">
-        <canvas class="floppy-3d" data-floppy="6" aria-label="Project 7 3D floppy"></canvas>
-      </button>
-      <button class="floppy-card" data-project="7" data-color="black" aria-label="Project 8">
-        <canvas class="floppy-3d" data-floppy="7" aria-label="Project 8 3D floppy"></canvas>
-      </button>
-    </section>
-
-    <!-- =================== SIDE PANEL =================== -->
-    <aside class="side-panel" id="sidePanel" aria-live="polite" aria-hidden="true">
-      <div class="side-cover" id="sideCover"></div>
-      <div class="side-label">Featured Project</div>
-      <h3 class="side-title" id="sideTitle">—</h3>
-      <p class="side-desc" id="sideDesc">—</p>
-      <a class="side-link" id="sideLink" href="#">
-        View Project
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M9 7h8v8"/></svg>
-      </a>
-    </aside>
 
     <!-- =================== FOOTER =================== -->
     <footer class="footer">
@@ -700,7 +506,7 @@
     import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
     /* =========================================================
-       Project data (drives side panel + floppy order + tint)
+       Project data — drives screen content + per-floppy color
        ========================================================= */
     const projects = [
       { title: 'Sound of Humanity',      color: '#e53935', colorName: 'red',    desc: 'A real-time audio-reactive visualization of human voices from around the world. WebGL fragment shaders pulse with the rhythm of submitted recordings.', cover: 'linear-gradient(135deg, #ff8a65 0%, #ff5252 50%, #b71c1c 100%)', link: 'https://amory0709.github.io/datavis/soundofhumanity/' },
@@ -709,7 +515,7 @@
       { title: '3D Asset Editor',        color: '#66bb6a', colorName: 'green',  desc: 'Browser-based mesh editor with collision authoring, Gaussian Splatting support, and direct export to glTF. React Three Fiber + zustand.',                      cover: 'linear-gradient(135deg, #aed581 0%, #7cb342 50%, #33691e 100%)', link: 'https://amory0709.github.io/3d-editor/' },
       { title: 'MeshBVH X-Ray',          color: '#1e88e5', colorName: 'blue',   desc: 'Cross-section viewer for massive 3D meshes using BVH-accelerated raycasting. Slices through millions of triangles in real time.',                              cover: 'linear-gradient(135deg, #64b5f6 0%, #1e88e5 50%, #0d47a1 100%)', link: 'https://amory0709.github.io/three-mesh-bvh-xray/' },
       { title: 'Procedural Sky Lab',     color: '#8e24aa', colorName: 'purple', desc: 'A WebGL playground for physically-based atmospheric scattering. Real-time control over Rayleigh / Mie coefficients with HDR capture.',                       cover: 'linear-gradient(135deg, #ba68c8 0%, #8e24aa 50%, #4a148c 100%)', link: '#' },
-      { title: 'Type Specimen',          color: '#ec407a', colorName: 'pink',   desc: 'A interactive typography specimen book covering 12 contemporary typefaces, with variable-axis sliders and a live rendering canvas.',                            cover: 'linear-gradient(135deg, #f48fb1 0%, #ec407a 50%, #ad1457 100%)', link: '#' },
+      { title: 'Type Specimen',          color: '#ec407a', colorName: 'pink',   desc: 'An interactive typography specimen book covering 12 contemporary typefaces, with variable-axis sliders and a live rendering canvas.',                            cover: 'linear-gradient(135deg, #f48fb1 0%, #ec407a 50%, #ad1457 100%)', link: '#' },
       { title: 'Vintage Web Archive',    color: '#2a2a2a', colorName: 'black',  desc: 'A nostalgic walk through hand-crafted websites of the early web. Editorial layout, full-bleed photography, and slow-scroll storytelling.',                       cover: 'linear-gradient(135deg, #555 0%, #2a2a2a 50%, #000 100%)',      link: '#' }
     ];
 
@@ -733,40 +539,36 @@
       r.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       r.outputColorSpace = THREE.SRGBColorSpace;
       r.toneMapping = THREE.ACESFilmicToneMapping;
-      r.toneMappingExposure = 1.25; // brighter for warmer beige target #d8cdb8
+      r.toneMappingExposure = 1.25; // warmer beige target #d8cdb8
       return r;
     }
 
-    function makeScene(renderer) {
+    function makeScene() {
       const scene = new THREE.Scene();
-      scene.environment = getEnv(renderer);
-      scene.environmentIntensity = 0.30; // less IBL → less cool wash, more direct warm light
-
-      const key = new THREE.DirectionalLight(0xffe8c0, 2.6);   // warmer key (was 0xfff4e0)
+      // Subtle environment intensity for warm, low-cool-wash look
+      scene.environmentIntensity = 0.30;
+      const key = new THREE.DirectionalLight(0xffe8c0, 2.6);
       key.position.set(1.6, 2.2, 1.6);
       scene.add(key);
       const fill = new THREE.DirectionalLight(0xc8d8ff, 0.50);
       fill.position.set(-1.6, 1.0, 1.2);
       scene.add(fill);
-      scene.add(new THREE.AmbientLight(0xffe8c0, 0.55));       // warmer ambient
+      scene.add(new THREE.AmbientLight(0xffe8c0, 0.55));
       return scene;
     }
 
     /**
-     * Floppy view tinting: each instance clones the material so the
-     * color change is per-instance, not on the shared GLTF material.
+     * Per-instance tinting for a GLTF scene.
+     * Clones materials so tints don't leak across instances.
      */
     function tintFloppy(obj, color) {
       obj.traverse((o) => {
         if (o.isMesh && o.material) {
-          // Clone material per-mesh so tints don't leak across instances
           o.material = o.material.clone();
-          // Reduce IBL to keep saturated colors from washing pink/white
-          o.material.envMapIntensity = 0.2;
+          o.material.envMapIntensity = 0.25;
           if (o.material.roughness !== undefined && o.material.roughness < 0.5) {
             o.material.roughness = 0.55;
           }
-          // Only tint the "plastic" material (the body shell)
           if (o.material.name === 'plastic' && color) {
             o.material.color.set(color);
           }
@@ -775,61 +577,101 @@
     }
 
     /**
-     * ModelView — render one GLB in a transparent canvas with cursor parallax + idle motion.
+     * Apply warm Mac body tint + env tweaks (matching A3 baseline look).
      */
-    class ModelView {
-      constructor(canvas, opts) {
+    function tuneMac(obj) {
+      obj.traverse((o) => {
+        if (o.isMesh && o.material) {
+          if (o.material.roughness !== undefined && o.material.roughness < 0.5) o.material.roughness = 0.55;
+          o.material.envMapIntensity = 0.2;
+          if (o.material.name === 'Computer') {
+            o.material.color.set('#f0e4cc');
+          }
+        }
+      });
+    }
+
+    /* =========================================================
+       HeroView — single Three.js scene with Mac + 8 floppies
+       ========================================================= */
+    class HeroView {
+      constructor(canvas) {
         this.canvas = canvas;
-        this.opts = Object.assign({
-          glb: '', fov: 36, cam: [1.0, 0.6, 1.2], fit: 0.4,
-          idleSpin: 0.15, parallax: 0.18, hoverYawMul: 1.0, modelY: 0,
-          tintMaterial: null, tintColor: null
-        }, opts);
-        this.targetYaw = 0;
-        this.targetPitch = 0;
-        this.yaw = 0;
-        this.pitch = 0;
-        this.idlePhase = 0; // deterministic idle phase for reproducible screenshots
-        this.hovered = false;
-        this.dpr = Math.min(window.devicePixelRatio, 2);
-        this._installed = false;
-        this._scale = 1;
+        this.overlayEl = document.getElementById('screenOverlay');
+        this.innerEl   = document.getElementById('screenInner');
+        this.cardEl    = document.getElementById('projectCard');
+        this.pcTitle   = document.getElementById('pcTitle');
+        this.pcDesc    = document.getElementById('pcDesc');
+        this.pcCta     = document.getElementById('pcCta');
+        this.pcCover   = document.getElementById('pcCover');
+
+        this.hoveredFloppy = -1;
+        this.activeFloppy  = -1;
+        this.activeInsert  = null; // { idx, tween, start, dur, step }
+
+        this.floppies = [];   // [{ group, mesh, home, homeRot }]
+        this.floppyRoot = new THREE.Group();
+        this.macRoot   = new THREE.Group();
 
         try {
           this.renderer = makeRenderer(canvas);
-          this.scene = makeScene(this.renderer);
         } catch (e) {
           console.warn('WebGL init failed', e);
           canvas.parentElement?.classList.add('no-webgl');
           return;
         }
+        this.scene = makeScene();
+        this.scene.environment = getEnv(this.renderer);
 
         const { w, h } = this._size();
         this.renderer.setSize(w, h, false);
 
-        this.camera = new THREE.PerspectiveCamera(this.opts.fov, w / h, 0.05, 50);
-        this.camera.position.set(...this.opts.cam);
-        this.camera.lookAt(0, this.opts.modelY, 0);
+        this.camera = new THREE.PerspectiveCamera(30, w / h, 0.05, 50);
+        this.camera.position.set(0, 0.20, 5.8);
+        this.camera.lookAt(0, 0.15, 0);
 
-        this.modelRoot = new THREE.Group();
-        this.scene.add(this.modelRoot);
+        // World rotation for subtle cursor parallax (applied to camera offset)
+        this.targetYaw = 0;
+        this.targetPitch = 0;
+        this.yaw = 0;
+        this.pitch = 0;
 
-        this._loadModel();
+        this.scene.add(this.macRoot);
+        this.scene.add(this.floppyRoot);
 
+        // Load assets
+        const loader = new GLTFLoader();
+        loader.load('./assets/macintosh_128k_computer_1984_trimmed.glb', (gltf) => {
+          this._onMacLoaded(gltf);
+        }, undefined, (err) => console.warn('Mac GLB load failed', err));
+
+        loader.load('./assets/white_floppy_disk.glb', (gltf) => {
+          this._onFloppyTemplateLoaded(gltf);
+        }, undefined, (err) => console.warn('Floppy GLB load failed', err));
+
+        // Input
         canvas.addEventListener('mousemove', (e) => this._onMouseMove(e));
         canvas.addEventListener('mouseleave', () => this._onMouseLeave());
-        canvas.addEventListener('mouseenter', () => this._onMouseEnter());
+        canvas.addEventListener('click', (e) => this._onClick(e));
+        canvas.addEventListener('touchstart', (e) => this._onTouchStart(e), { passive: true });
         canvas.addEventListener('touchmove', (e) => this._onTouchMove(e), { passive: true });
-        canvas.addEventListener('touchend', () => this._onMouseLeave());
 
+        // Resize
         this._ro = new ResizeObserver(() => this._resize());
         this._ro.observe(canvas);
+
+        // Escape
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && this.activeFloppy !== -1) this.ejectFloppy();
+        });
+
+        // Render loop
         this._raf = requestAnimationFrame(() => this._tick());
       }
 
       _size() {
         const w = this.canvas.clientWidth || 600;
-        const h = this.canvas.clientHeight || 400;
+        const h = this.canvas.clientHeight || 450;
         return { w, h };
       }
 
@@ -840,130 +682,37 @@
         this.camera.updateProjectionMatrix();
       }
 
-      /** Re-aim the camera at a new look-at point (called after model loads). */
-      setLookAt(x, y, z) {
-        this.camera.lookAt(x, y, z);
-      }
+      _onMacLoaded(gltf) {
+        this.mac = gltf.scene;
+        // Add to scene first so setFromObject returns world coords
+        this.macRoot.add(this.mac);
+        this.mac.updateMatrixWorld(true);
+        tuneMac(this.mac);
 
-      setHovered(h) { this.hovered = h; }
+        // Measure the unscaled world bbox
+        const bb0 = new THREE.Box3().setFromObject(this.mac);
+        const sz0 = new THREE.Vector3(); bb0.getSize(sz0);
+        // Scale uniformly so the Mac height is ~1.2 world units
+        const targetH = 1.1;
+        const s = targetH / sz0.y;
+        this.mac.scale.setScalar(s);
+        this.mac.updateMatrixWorld(true);
 
-      _onMouseEnter() { this.hovered = true; }
-      _onMouseLeave() {
-        this.hovered = false;
-        this.targetYaw = 0;
-        this.targetPitch = 0;
-      }
-      _onMouseMove(e) {
-        const r = this.canvas.getBoundingClientRect();
-        const nx = ((e.clientX - r.left) / r.width) * 2 - 1;
-        const ny = ((e.clientY - r.top) / r.height) * 2 - 1;
-        this.targetYaw = -nx * this.opts.parallax * Math.PI;
-        this.targetPitch = ny * this.opts.parallax * Math.PI * 0.5;
-      }
-      _onTouchMove(e) {
-        const t = e.touches[0]; if (!t) return;
-        const fake = { clientX: t.clientX, clientY: t.clientY };
-        this._onMouseMove(fake);
-      }
+        // Now measure the SCALED world bbox and shift the Mac so:
+        //   bbox.min.y == 0  (Mac sits on the desk)
+        //   bbox center xz at origin (Mac horizontally and depth-centered)
+        const bb1 = new THREE.Box3().setFromObject(this.mac);
+        const c1  = new THREE.Vector3(); bb1.getCenter(c1);
+        this.mac.position.x -= c1.x;
+        this.mac.position.y -= bb1.min.y;
+        this.mac.position.z -= c1.z;
+        this.mac.updateMatrixWorld(true);
+        this.macLoaded = true;
 
-      _loadModel() {
-        const loader = new GLTFLoader();
-        loader.load(
-          this.opts.glb,
-          (gltf) => {
-            const obj = gltf.scene;
-            // Update world matrices BEFORE measuring (handles non-identity node matrices)
-            obj.updateMatrixWorld(true);
-            if (this.opts.tintMaterial) {
-              tintFloppy(obj, this.opts.tintColor);
-            } else {
-              // Mac: lower envMapIntensity and warm-tint the body material so the cream
-              // base color reads as the reference warm beige (#d8cdb8) instead of cool white.
-              obj.traverse((o) => {
-                if (o.isMesh && o.material) {
-                  if (o.material.roughness !== undefined && o.material.roughness < 0.5) o.material.roughness = 0.55;
-                  o.material.envMapIntensity = 0.2;
-                  if (o.material.name === 'Computer') {
-                    // Slight warm tint — multiplied with the cream baseColorTexture.
-                    // Keep near white so the texture's actual cream reads, just nudge warmer.
-                    o.material.color.set('#f0e4cc');
-                  }
-                }
-              });
-            }
-            this._fitAndPlace(obj);
-            this.modelRoot.add(obj);
-            this._installed = true;
-            if (this.onLoaded) this.onLoaded();
-          },
-          undefined,
-          (err) => console.warn('GLB load failed', this.opts.glb, err)
-        );
-      }
-
-      _fitAndPlace(obj) {
-        // 1. Bbox at origin (no scale yet)
-        const bb = new THREE.Box3().setFromObject(obj);
-        const sz = new THREE.Vector3(); bb.getSize(sz);
-        // 2. Compute scale so the largest dimension matches `fit`
-        const s = this.opts.fit / Math.max(sz.x, sz.y, sz.z);
-        obj.scale.setScalar(s);
-        obj.updateMatrixWorld(true);
-        // 3. Bbox of scaled model at origin
-        const bb2 = new THREE.Box3().setFromObject(obj);
-        const c = new THREE.Vector3(); bb2.getCenter(c);
-        // 4. Shift the model so its center is at origin, min.y at 0, then add modelY lift
-        //    (c is in world coords of the scaled model at origin — no extra * s needed)
-        obj.position.set(-c.x, -bb2.min.y, -c.z);
-        obj.position.y += this.opts.modelY;
-        this._scale = s;
-      }
-
-      _tick() {
-        this._raf = requestAnimationFrame(() => this._tick());
-        this.idlePhase += this.opts.idleSpin * 0.016;
-        const idleYaw = Math.sin(this.idlePhase) * 0.18;
-
-        const k = this.hovered ? 0.12 : 0.06;
-        this.yaw += (this.targetYaw + idleYaw - this.yaw) * k;
-        this.pitch += (this.targetPitch - this.pitch) * k;
-
-        this.modelRoot.rotation.y = this.yaw;
-        this.modelRoot.rotation.x = this.pitch;
-
-        this.renderer.render(this.scene, this.camera);
-        if (this.onAfterRender) this.onAfterRender();
-      }
-    }
-
-    /* =========================================================
-       HeroView — extends ModelView with screen-overlay + flying-floppy support
-       ========================================================= */
-    class HeroView extends ModelView {
-      constructor(canvas, opts) {
-        super(canvas, opts);
-        this.overlayEl = document.getElementById('screenOverlay');
-        this.innerEl   = document.getElementById('screenInner');
-        this.cardEl    = document.getElementById('osCard');
-        this.screenMesh = null;
-        this._tmpVec = new THREE.Vector3();
-        this._tmpV2  = new THREE.Vector2();
-
-        this.slotWorld = new THREE.Vector3(0.05, 0.65, 0.55); // default fallback
-        this.slotForward = new THREE.Vector3(0, 0, 0.04);     // how far floppy sticks out
-        this.spawnWorld  = new THREE.Vector3(0.35, 0.08, 0.90);
-
-        this.flyingFloppy = null;       // THREE.Group in hero scene
-        this.flyingFloppyLoaded = false;
-        this.activeInsert = null;       // { tween, color, idx }
-      }
-
-      onLoaded() {
-        // Find the screen mesh
-        this.modelRoot.traverse((o) => {
+        // Find the screen mesh for overlay positioning
+        this.macRoot.traverse((o) => {
           if (o.isMesh && o.name === 'Computer_Screen_0') this.screenMesh = o;
         });
-        // Hide any pre-existing screen texture so our HTML overlay is the only thing showing
         if (this.screenMesh && this.screenMesh.material) {
           this.screenMesh.material.color.set('#1a1a1a');
           if (this.screenMesh.material.map) {
@@ -971,311 +720,319 @@
             this.screenMesh.material.needsUpdate = true;
           }
         }
-        // Re-center the camera on the model's actual center
-        const bb = new THREE.Box3().setFromObject(this.modelRoot);
-        const c = new THREE.Vector3(); bb.getCenter(c);
-        this.setLookAt(c.x, c.y, c.z);
-        // Lazily load the floppy GLB for the flying insert
-        this._loadFlyingFloppy();
-        // Compute floppy-slot world position from Blackplastic mesh bbox
-        this._computeSlotFromModel();
+
+        // Compute drive slot (for the insert animation)
+        this._computeDriveSlot();
+
+        // Once floppies are loaded, position them relative to the Mac bbox
+        if (this.floppyTemplate) this._positionFloppies();
       }
 
-      _computeSlotFromModel() {
-        // Ensure world matrices are up to date
-        this.modelRoot.updateMatrixWorld(true);
-        // Use the full Mac model bbox to position the slot.
-        const mbox = new THREE.Box3().setFromObject(this.modelRoot);
-        const c = new THREE.Vector3(); mbox.getCenter(c);
-        const s = new THREE.Vector3(); mbox.getSize(s);
-        // Slot: right-of-center, lower-mid, on the front face
-        this.slotWorld.set(
-          c.x + s.x * 0.12,            // 12% right of center
-          c.y - s.y * 0.10,            // 10% below center
-          mbox.max.z                   // flush with the front face
+      _onFloppyTemplateLoaded(gltf) {
+        // Use the first occurrence as a "template"; clone for each instance.
+        this.floppyTemplate = gltf.scene;
+        this.floppyTemplate.updateMatrixWorld(true);
+        this.floppyTemplateLoaded = true;
+        if (this.macLoaded) this._positionFloppies();
+      }
+
+      _computeDriveSlot() {
+        this.macRoot.updateMatrixWorld(true);
+        const bb = new THREE.Box3().setFromObject(this.macRoot);
+        const c  = new THREE.Vector3(); bb.getCenter(c);
+        const s  = new THREE.Vector3(); bb.getSize(s);
+        // Drive slot is on the front face, slightly right of center
+        this.slotWorld = new THREE.Vector3(
+          c.x + s.x * 0.10,                    // slightly right of center
+          c.y - s.y * 0.18,                    // lower middle
+          bb.max.z                             // flush with front face
         );
-        this.slotForward.set(0, 0, 0.35); // floppy sticks out 0.35 world units (~40% of length)
-        // Spawn: bottom-right, in front of the Mac, off-screen
-        this.spawnWorld.set(
-          c.x + s.x * 0.60,
-          c.y - s.y * 0.70,
-          mbox.max.z + 0.90
-        );
+        // How far the floppy sticks out when inserted (~25% of length)
+        this.slotForward = new THREE.Vector3(0, 0, s.z * 0.20);
       }
 
-      _loadFlyingFloppy() {
-        const loader = new GLTFLoader();
-        loader.load('./assets/white_floppy_disk.glb', (gltf) => {
-          this.flyingFloppy = gltf.scene;
-          // Floppy should be CLEARLY visible in the slot, sticking out 1/3 of its length.
-          // Target ~120×40px visible: scale 0.025 × 46 = 1.15 world units tall,
-          // slotForward 0.35 → 0.35 world units protruding.
-          this.flyingFloppy.scale.setScalar(0.025);
-          this.flyingFloppy.visible = false;
-          this.scene.add(this.flyingFloppy);
-          this.flyingFloppyLoaded = true;
-        }, undefined, (err) => console.warn('Flying floppy load failed', err));
-      }
+      _positionFloppies() {
+        // 8 floppies standing upright in front of the Mac, evenly spaced,
+        // partially cut off at the bottom of the canvas.
+        this.floppyRoot.clear();
+        this.floppies = [];
 
-      onAfterRender() {
-        this._updateOverlay();
-      }
+        const N = projects.length;
+        const span = 3.6;             // total horizontal span (world units)
+        const step = span / (N - 1);
+        const startX = -span / 2;
+        const yBase = -0.85;          // base sits below Mac center
+        const zLevel = 0.55;          // in front of Mac
 
-      _updateOverlay() {
-        if (!this.screenMesh || !this.overlayEl) return;
-        // Force matrix update so cursor parallax is reflected
-        this.screenMesh.updateMatrixWorld(true);
-        this.modelRoot.updateMatrixWorld(true);
+        // The source GLB has:
+        //   - body in the XY plane (~1.48 wide × 1.18 tall × 0.99 deep)
+        //   - LABEL on the +Z face (front), metal shutter on -Z (back)
+        // To stand the floppy up vertically with the label facing the camera,
+        // rotate the group -90° around Z. This swaps X and Y so the body becomes
+        // 1.18 wide × 1.48 tall, and Z (label) stays facing the camera.
+        const STAND = -Math.PI / 2;
 
-        // Project 4 corners of screen mesh bbox to NDC
-        if (!this.screenMesh.geometry.boundingBox) this.screenMesh.geometry.computeBoundingBox();
-        const bb = this.screenMesh.geometry.boundingBox;
-        const corners = [
-          new THREE.Vector3(bb.min.x, bb.min.y, bb.min.z),
-          new THREE.Vector3(bb.max.x, bb.min.y, bb.min.z),
-          new THREE.Vector3(bb.min.x, bb.max.y, bb.min.z),
-          new THREE.Vector3(bb.max.x, bb.max.y, bb.min.z),
-        ];
-        const rect = this.canvas.getBoundingClientRect();
-        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-        for (const c of corners) {
-          const v = c.applyMatrix4(this.screenMesh.matrixWorld);
-          v.project(this.camera);
-          const px = (v.x + 1) * 0.5 * rect.width;
-          const py = (1 - v.y) * 0.5 * rect.height;
-          if (px < minX) minX = px; if (px > maxX) maxX = px;
-          if (py < minY) minY = py; if (py > maxY) maxY = py;
+        // Per-item natural micro-rotation
+        const tiltY = (i) => (i - (N - 1) / 2) * 0.04;
+        const tiltZ = (i) => (i % 2 === 0 ? -0.04 : 0.04);
+
+        for (let i = 0; i < N; i++) {
+          // Clone template so each instance has independent materials
+          const floppy = this.floppyTemplate.clone(true);
+          tintFloppy(floppy, projects[i].color);
+
+          const group = new THREE.Group();
+          group.add(floppy);
+          group.rotation.set(0, tiltY(i), STAND + tiltZ(i) * 0.4);
+          group.scale.setScalar(0.26);   // small enough for 8 in a row
+
+          // Place, then measure world bbox to drop the group so its base sits at yBase
+          group.position.set(startX + i * step, 0, zLevel);
+          group.updateMatrixWorld(true);
+          const bb = new THREE.Box3().setFromObject(group);
+          group.position.y = yBase - bb.min.y;
+
+          this.floppyRoot.add(group);
+          this.floppies.push({
+            group,
+            mesh: floppy,
+            home: group.position.clone(),
+            homeRot: group.rotation.clone(),
+            idx: i,
+            inserted: false
+          });
         }
-        // Inset by ~10px so the overlay sits inside the visible bezel frame
-        // instead of bleeding over it. Scales with rect size to stay proportional.
-        const inset = Math.max(8, Math.min(14, Math.min(rect.width, rect.height) * 0.015));
-        minX += inset; maxX -= inset; minY += inset; maxY -= inset;
-        const w = Math.max(8, maxX - minX);
-        const h = Math.max(8, maxY - minY);
-        this.overlayEl.style.width  = w + 'px';
-        this.overlayEl.style.height = h + 'px';
-        this.overlayEl.style.transform = `translate(${minX}px, ${minY}px)`;
       }
 
-      /**
-       * Run the fly-and-insert animation.
-       * @param {string} color - hex color for the floppy body
-       * @param {number} idx   - project index (for highlighting card / side panel)
-       */
-      insertFloppy(color, idx) {
-        if (!this.flyingFloppyLoaded) {
-          // Try again in 200ms
-          setTimeout(() => this.insertFloppy(color, idx), 200);
+      /* ---------- Cursor parallax ---------- */
+      _onMouseMove(e) {
+        const r = this.canvas.getBoundingClientRect();
+        const nx = ((e.clientX - r.left) / r.width) * 2 - 1;
+        const ny = ((e.clientY - r.top) / r.height) * 2 - 1;
+        this.targetYaw = -nx * 0.06;
+        this.targetPitch = ny * 0.04;
+        // Hover test for floppies
+        this._raycast(nx, ny, true);
+      }
+      _onMouseLeave() {
+        this.targetYaw = 0;
+        this.targetPitch = 0;
+        this._setHoveredFloppy(-1);
+      }
+      _onTouchStart(e) {
+        const t = e.touches[0]; if (!t) return;
+        const r = this.canvas.getBoundingClientRect();
+        const nx = ((t.clientX - r.left) / r.width) * 2 - 1;
+        const ny = ((t.clientY - r.top) / r.height) * 2 - 1;
+        this._raycast(nx, ny, true);
+      }
+      _onTouchMove(e) {
+        const t = e.touches[0]; if (!t) return;
+        const r = this.canvas.getBoundingClientRect();
+        const nx = ((t.clientX - r.left) / r.width) * 2 - 1;
+        const ny = ((t.clientY - r.top) / r.height) * 2 - 1;
+        this._raycast(nx, ny, true);
+      }
+      _onClick(e) {
+        const r = this.canvas.getBoundingClientRect();
+        const nx = ((e.clientX - r.left) / r.width) * 2 - 1;
+        const ny = ((e.clientY - r.top) / r.height) * 2 - 1;
+        const hit = this._raycast(nx, ny, false);
+        if (hit !== -1) this.insertFloppy(hit);
+      }
+
+      _raycast(nx, ny, hoverOnly) {
+        if (!this.floppies.length) return -1;
+        this.raycaster.setFromCamera({ x: nx, y: ny }, this.camera);
+        const meshes = this.floppies.map(f => f.mesh);
+        const hits = this.raycaster.intersectObjects(meshes, true);
+        let hitIdx = -1;
+        if (hits.length) {
+          // Walk up to find which floppy group it belongs to
+          let n = hits[0].object;
+          while (n && !n.userData.floppyIdx && n.parent) n = n.parent;
+          if (n && n.userData.floppyIdx !== undefined) hitIdx = n.userData.floppyIdx;
+        }
+        if (hoverOnly) this._setHoveredFloppy(hitIdx);
+        return hitIdx;
+      }
+
+      _setHoveredFloppy(idx) {
+        if (this.hoveredFloppy === idx) return;
+        this.hoveredFloppy = idx;
+        this.canvas.classList.toggle('hover-floppy', idx !== -1 && idx !== this.activeFloppy);
+      }
+
+      /* ---------- Insert / eject animation ---------- */
+      insertFloppy(idx) {
+        if (idx < 0 || idx >= this.floppies.length) return;
+        if (this.activeFloppy === idx) {
+          // Toggle: eject
+          this.ejectFloppy();
           return;
         }
-        // If a floppy is already inserted, animate it back to spawn first
-        if (this.activeInsert) {
-          // Hide card immediately
-          this._setCard(false);
+        // Eject current first (if any)
+        if (this.activeFloppy !== -1) {
+          const prev = this.activeFloppy;
+          this.floppies[prev].inserted = false;
         }
-        // Color the new flying floppy
-        tintFloppy(this.flyingFloppy, color);
-        this.flyingFloppy.visible = true;
-        // Spawn position
-        this.flyingFloppy.position.copy(this.spawnWorld);
-        this.flyingFloppy.rotation.set(-0.3, 0.4, 0);
-
-        // Run animation: spawn → slot
-        const start = performance.now();
-        const flyDuration = 800;
-        const insertPause = 200;
-        const tween = {
-          running: true,
+        this.activeFloppy = idx;
+        const f = this.floppies[idx];
+        f.inserted = true;
+        // Update screen content
+        this._setProject(idx);
+        // Tween
+        this.activeInsert = {
           idx,
           step: 'fly',
-          cancel: () => { tween.running = false; }
+          start: performance.now(),
+          flyDur: 700,
+          cancel: () => { this.activeInsert = null; }
         };
-        this.activeInsert = tween;
-        const animate = (now) => {
-          if (!tween.running) return;
-          const t = Math.min(1, (now - start) / flyDuration);
-          const ease = t < 0.5
-            ? 2 * t * t                          // ease in (slow start)
-            : 1 - Math.pow(-2 * t + 2, 3) / 2;    // ease out (cubic)
-          // Lerp position
-          this.flyingFloppy.position.lerpVectors(this.spawnWorld, this.slotWorld, ease);
-          // Rotate to a more "front-facing, slot-aligned" pose
-          this.flyingFloppy.rotation.x = THREE.MathUtils.lerp(-0.3, 0, ease);
-          this.flyingFloppy.rotation.y = THREE.MathUtils.lerp(0.4, 0, ease);
-          if (t < 1) {
-            requestAnimationFrame(animate);
-          } else {
-            // Settle: pull back 1/3, then "snap" into slot by nudging forward
-            const settle = this.slotWorld.clone().add(this.slotForward);
-            this.flyingFloppy.position.copy(settle);
-            this.flyingFloppy.rotation.set(0, 0, 0);
-            // Switch screen overlay
-            this._setCard(true);
-            tween.step = 'inserted';
-          }
-        };
-        requestAnimationFrame(animate);
       }
 
       ejectFloppy() {
-        if (!this.activeInsert || !this.flyingFloppy) return;
-        // Animate from current → spawn (fade out)
-        const start = this.flyingFloppy.position.clone();
-        const t0 = performance.now();
-        const dur = 500;
-        const tween = this.activeInsert;
-        const animate = (now) => {
-          if (!tween.running) return;
-          const t = Math.min(1, (now - t0) / dur);
-          const ease = 1 - Math.pow(1 - t, 2);
-          this.flyingFloppy.position.lerpVectors(start, this.spawnWorld, ease);
-          this.flyingFloppy.rotation.x = THREE.MathUtils.lerp(0, -0.3, ease);
-          this.flyingFloppy.rotation.y = THREE.MathUtils.lerp(0, 0.4, ease);
-          this.flyingFloppy.scale.setScalar(1 - ease * 0.4);
-          if (t < 1) requestAnimationFrame(animate);
-          else {
-            this.flyingFloppy.visible = false;
-            this.flyingFloppy.scale.setScalar(1);
-            this.activeInsert = null;
-          }
+        if (this.activeFloppy === -1) return;
+        const f = this.floppies[this.activeFloppy];
+        f.inserted = false;
+        this.activeFloppy = -1;
+        this._setProjectOff();
+        this.activeInsert = {
+          idx: f.idx,
+          step: 'eject',
+          start: performance.now(),
+          ejectDur: 500,
+          cancel: () => { this.activeInsert = null; }
         };
-        this._setCard(false);
-        tween.running = true;
-        requestAnimationFrame(animate);
       }
 
-      _setCard(on) {
-        if (on) this.innerEl.classList.add('has-card');
-        else    this.innerEl.classList.remove('has-card');
+      _setProject(idx) {
+        const p = projects[idx];
+        this.pcTitle.textContent = p.title;
+        this.pcDesc.textContent  = p.desc;
+        this.pcCta.href          = p.link;
+        this.pcCover.style.background = p.cover;
+        this.innerEl.classList.add('has-project');
       }
-    }
-
-    /* =========================================================
-       Boot: hero + 8 floppies
-       ========================================================= */
-    const hero3d = document.getElementById('hero3d');
-    const heroView = new HeroView(hero3d, {
-      glb: './assets/macintosh_128k_computer_1984_trimmed.glb',
-      fov: 28,
-      cam: [0.18, 0.40, 1.85],
-      fit: 0.82,
-      parallax: 0.18,
-      idleSpin: 0.25,
-      modelY: 0.05
-    });
-
-    const floppyViews = [];
-    document.querySelectorAll('.floppy-3d').forEach((canvas, idx) => {
-      const proj = projects[idx];
-      if (!proj) return;
-      const v = new ModelView(canvas, {
-        glb: './assets/white_floppy_disk.glb',
-        tintMaterial: 'plastic',
-        tintColor: proj.color,
-        fov: 28,
-        cam: [0.55, 0.50, 0.95],
-        fit: 0.38,
-        parallax: 0.30,
-        idleSpin: 0.30,
-        modelY: 0
-      });
-      floppyViews[idx] = v;
-    });
-
-    /* =========================================================
-       Side panel + click/hover wiring
-       ========================================================= */
-    const panel = document.getElementById('sidePanel');
-    const cover = document.getElementById('sideCover');
-    const title = document.getElementById('sideTitle');
-    const desc  = document.getElementById('sideDesc');
-    const link  = document.getElementById('sideLink');
-    const cards = document.querySelectorAll('.floppy-card');
-
-    let hideTimer = null;
-    let activeFloppyIdx = -1;
-
-    function showProject(idx, opts = {}) {
-      const p = projects[idx]; if (!p) return;
-      cover.style.background = p.cover;
-      title.textContent = p.title;
-      desc.textContent = p.desc;
-      link.href = p.link;
-      if (!opts.noPanel) {
-        panel.classList.add('visible');
-        panel.setAttribute('aria-hidden', 'false');
+      _setProjectOff() {
+        this.innerEl.classList.remove('has-project');
       }
-      cards.forEach(c => c.classList.remove('active'));
-      cards[idx].classList.add('active');
-      floppyViews[idx]?.setHovered(true);
-    }
-    function hideProject() {
-      panel.classList.remove('visible');
-      panel.setAttribute('aria-hidden', 'true');
-      cards.forEach(c => c.classList.remove('active'));
-      floppyViews.forEach(v => v?.setHovered(false));
-    }
 
-    cards.forEach((card, i) => {
-      card.addEventListener('mouseenter', () => {
-        clearTimeout(hideTimer);
-        showProject(i);
-      });
-      card.addEventListener('focus', () => {
-        clearTimeout(hideTimer);
-        showProject(i);
-      });
-      card.addEventListener('mouseleave', () => {
-        clearTimeout(hideTimer);
-        hideTimer = setTimeout(() => {
-          if (activeFloppyIdx === -1) hideProject();
-          else showProject(activeFloppyIdx, { noPanel: true });
-        }, 220);
-      });
-      card.addEventListener('click', (e) => {
-        e.preventDefault();
-        const p = projects[i];
-        activeFloppyIdx = i;
-        if (heroView.activeInsert && heroView.activeInsert.idx === i) {
-          // Toggle off (eject)
-          heroView.ejectFloppy();
-          activeFloppyIdx = -1;
-          hideProject();
-        } else {
-          // Eject previous (if any) and insert new
-          if (heroView.activeInsert) heroView.ejectFloppy();
-          heroView.insertFloppy(p.color, i);
-          // Keep the side panel showing the new project
-          showProject(i, { noPanel: false });
+      /* ---------- Update screen overlay position ----------
+         The overlay is positioned with fixed CSS (left/top/width/height as % of
+         the canvas-wrap). We only need to keep it in sync if the canvas resizes. */
+      _updateOverlay() {
+        // Nothing dynamic for now — the CSS-anchored overlay tracks the canvas
+        // automatically. Kept as a hook for future cursor parallax on the screen.
+      }
+
+      /* ---------- Per-frame tick ---------- */
+      _tick() {
+        this._raf = requestAnimationFrame(() => this._tick());
+
+        // Smooth camera parallax
+        const k = 0.08;
+        this.yaw   += (this.targetYaw   - this.yaw)   * k;
+        this.pitch += (this.targetPitch - this.pitch) * k;
+        this.camera.position.x = this.yaw;
+        this.camera.position.y = 0.20 + this.pitch;
+        this.camera.lookAt(0, 0.15, 0);
+
+        // Update floppies
+        if (this.floppies.length) this._updateFloppies();
+
+        // Render
+        this.renderer.render(this.scene, this.camera);
+
+        // Overlay follows screen mesh
+        this._updateOverlay();
+      }
+
+      _updateFloppies() {
+        const now = performance.now();
+        const ai = this.activeInsert;
+        for (let i = 0; i < this.floppies.length; i++) {
+          const f = this.floppies[i];
+          // Lazy-bind userData for raycast
+          if (f.mesh.userData.floppyIdx === undefined) {
+            f.mesh.userData.floppyIdx = i;
+            f.mesh.traverse(o => { if (o.isMesh) o.userData.floppyIdx = i; });
+          }
+
+          if (ai && ai.idx === i) {
+            // Tween
+            const t = Math.min(1, (now - ai.start) / (ai.flyDur || ai.ejectDur));
+            if (ai.step === 'fly') {
+              const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+              f.group.position.lerpVectors(f.home, this.slotWorld, e);
+              // Settle rotation to face the drive (slight Y rotation)
+              f.group.rotation.x = THREE.MathUtils.lerp(f.homeRot.x, 0, e);
+              f.group.rotation.y = THREE.MathUtils.lerp(f.homeRot.y, 0, e);
+              f.group.rotation.z = THREE.MathUtils.lerp(f.homeRot.z, 0, e);
+              // Lift up a bit as it approaches (so it "enters" the slot from above)
+              f.group.position.y += e * 0.20;
+              if (t >= 1) {
+                f.group.position.copy(this.slotWorld).add(this.slotForward);
+                f.group.rotation.set(0, 0, 0);
+                ai.step = 'inserted';
+              }
+            } else if (ai.step === 'eject') {
+              const e = 1 - Math.pow(1 - t, 2);
+              f.group.position.lerpVectors(this.slotWorld.clone().add(this.slotForward), f.home, e);
+              f.group.position.y += e * 0.10;
+              f.group.rotation.x = THREE.MathUtils.lerp(0, f.homeRot.x, e);
+              f.group.rotation.y = THREE.MathUtils.lerp(0, f.homeRot.y, e);
+              f.group.rotation.z = THREE.MathUtils.lerp(0, f.homeRot.z, e);
+              if (t >= 1) {
+                f.group.position.copy(f.home);
+                f.group.rotation.copy(f.homeRot);
+                this.activeInsert = null;
+              }
+            }
+          } else if (f.inserted) {
+            // Settled in slot
+            f.group.position.copy(this.slotWorld).add(this.slotForward);
+            f.group.rotation.set(0, 0, 0);
+          } else {
+            // Idle bob + tiny rotation
+            const t = now * 0.001 + i * 0.7;
+            f.group.position.y = f.home.y + Math.sin(t) * 0.012;
+            // Subtle wiggle on hovered floppy
+            if (this.hoveredFloppy === i) {
+              f.group.rotation.y = f.homeRot.y + Math.sin(t * 1.5) * 0.05;
+            } else {
+              f.group.rotation.y = f.homeRot.y + Math.sin(t * 0.7) * 0.01;
+            }
+          }
         }
-      });
-    });
+      }
+    }
 
-    panel.addEventListener('mouseenter', () => clearTimeout(hideTimer));
-    panel.addEventListener('mouseleave', () => {
-      hideTimer = setTimeout(() => {
-        if (activeFloppyIdx === -1) hideProject();
-        else showProject(activeFloppyIdx, { noPanel: true });
-      }, 220);
-    });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        heroView.ejectFloppy();
-        activeFloppyIdx = -1;
-        hideProject();
-      }
-    });
-    // On viewport resize, eject any inserted floppy and close the side panel.
-    // Prevents a stale "inserted/hover" state from carrying into a too-narrow viewport.
-    let lastWidth = window.innerWidth;
-    window.addEventListener('resize', () => {
-      if (Math.abs(window.innerWidth - lastWidth) > 80) {
-        lastWidth = window.innerWidth;
-        heroView.ejectFloppy();
-        activeFloppyIdx = -1;
-        hideProject();
-      }
-    });
+    // Setup raycaster (created after the class, used by instance methods above)
+    HeroView.prototype.raycaster = new THREE.Raycaster();
+
+    /* =========================================================
+       Boot
+       ========================================================= */
+    const canvas = document.getElementById('hero3d');
+    const hero = new HeroView(canvas);
+    // expose for debugging
+    window.__hero = hero;
+    window.__debugMac = () => {
+      const m = hero.mac;
+      m.updateMatrixWorld(true);
+      const bb = new THREE.Box3().setFromObject(m);
+      return {
+        pos: [m.position.x, m.position.y, m.position.z],
+        scale: [m.scale.x, m.scale.y, m.scale.z],
+        bboxMin: [bb.min.x, bb.min.y, bb.min.z],
+        bboxMax: [bb.max.x, bb.max.y, bb.max.z],
+        bboxSize: [bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z],
+        camera: [hero.camera.position.x, hero.camera.position.y, hero.camera.position.z],
+        cameraLookAt: [0, -0.3, 0]
+      };
+    };
   </script>
+
 </body>
 </html>
