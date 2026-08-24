@@ -1,0 +1,8 @@
+# OS / editor metadata (keep out of repo)
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.vscode/
+.idea/

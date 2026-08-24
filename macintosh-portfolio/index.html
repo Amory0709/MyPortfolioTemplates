@@ -335,6 +335,15 @@
       { title: 'MeshBVH X-Ray',          color: 'blue',   desc: 'Cross-section viewer for massive 3D meshes using BVH-accelerated raycasting. Slices through millions of triangles in real time.',                              cover: 'linear-gradient(135deg, #64b5f6 0%, #1e88e5 50%, #0d47a1 100%)', link: 'https://amory0709.github.io/three-mesh-bvh-xray/' }
     ];
 
+    // Floppy body color per project (used to runtime-tint the white-floppy GLB shell)
+    const FLOPPY_BODY_HEX = {
+      red:    '#e53935',
+      orange: '#fb8c00',
+      yellow: '#fdd835',
+      green:  '#66bb6a',
+      blue:   '#1e88e5',
+    };
+
     /* ---------- 3D infrastructure (shared) ---------- */
     const pmremCache = new WeakMap(); // renderer → environment texture
 
@@ -474,6 +483,12 @@
                 if (o.material) {
                   // Slight roughness boost for readable highlights on light bg
                   if (o.material.roughness !== undefined && o.material.roughness < 0.5) o.material.roughness = 0.55;
+                  // Reduce IBL so saturated tints don't wash out under ACES + RoomEnv
+                  o.material.envMapIntensity = 0.3;
+                  // Runtime tint: match by material name, so disk/label stay untouched
+                  if (this.opts.tintMaterial && o.material.name === this.opts.tintMaterial && this.opts.tintColor) {
+                    o.material.color.set(this.opts.tintColor);
+                  }
                 }
               }
             });
@@ -524,7 +539,7 @@
     /* ---------- Boot hero + 5 floppies ---------- */
     const hero3d = document.getElementById('hero3d');
     const heroView = new ModelView(hero3d, {
-      glb: './models/macintosh_classic.glb',
+      glb: './assets/macintosh_128k_computer_1984_trimmed.glb',
       fov: 32,
       cam: [0.95, 0.55, 1.6],
       fit: 0.95,
@@ -538,7 +553,9 @@
       const proj = projects[idx];
       if (!proj) return;
       const v = new ModelView(canvas, {
-        glb: `./models/floppies/floppy_${proj.color}.glb`,
+        glb: './assets/white_floppy_disk.glb',
+        tintMaterial: 'plastic',
+        tintColor: FLOPPY_BODY_HEX[proj.color] || '#e0e0e0',
         fov: 28,
         cam: [0.5, 0.35, 1.1],
         fit: 1.55,
