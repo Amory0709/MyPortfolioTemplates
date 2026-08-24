@@ -23,3 +23,6 @@ img/
 screenshots/
 textures/
 daz_ref.jpg
+
+# Mavis runtime scratchpad (plans, sessions, etc.)
+.mavis/
