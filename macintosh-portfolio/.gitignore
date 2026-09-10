@@ -26,3 +26,11 @@ daz_ref.jpg
 
 # Mavis runtime scratchpad (plans, sessions, etc.)
 .mavis/
+
+# Generated local QA and recordings (runtime PDFs live in assets/resume/)
+node_modules/
+qa/
+output/
+tmp/
+demo/*.webm
+demo/*.mp4
