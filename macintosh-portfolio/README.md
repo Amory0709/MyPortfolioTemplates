@@ -192,7 +192,9 @@ The original `CONCEPT.md`, `WORKLOG.md`, `models/`, and `tools/` are retained as
 
 Upload this directory's runtime files together with `assets/` and `vendor/`, preserving their relative paths. There is no build output. The template can live at a site's root or in a subdirectory such as `/macintosh-portfolio/`. Your host must serve `.mjs` JavaScript, `.wasm` WebAssembly, and PDF files with the appropriate content types.
 
-Updating the template repository does not automatically publish your personal site. For GitHub Pages, configure the branch/directory or workflow to publish. If the repository root is published, the template lives at the site's `/macintosh-portfolio/` path.
+The [live template demo](https://amory0709.github.io/MyPortfolioTemplates/) is published by the included [Pages workflow](../.github/workflows/pages.yml). Every update to `main` runs the tests and publishes only the static runtime, assets, vendor libraries, and license. The template directory becomes the deployment root, so the demo URL needs no extra `/macintosh-portfolio/` suffix. This does not update your separate personal site.
+
+To deploy a fork, select **Settings → Pages → Source → GitHub Actions**, then run **Deploy template preview to GitHub Pages** from Actions. You can also use a different static host. If you publish the entire repository root instead, the template lives at that site's `/macintosh-portfolio/` path.
 
 Upload only resources intended to be public. `tests/`, `docs/`, and legacy design tools are not needed at runtime and may be omitted from deployment. Keep `resume-preview.html`, `resume-preview.mjs`, and `vendor/pdfjs/` for résumé support.
 

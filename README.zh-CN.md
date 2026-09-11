@@ -6,6 +6,8 @@
 
 ## Macintosh Portfolio
 
+[打开模板在线演示](https://amory0709.github.io/MyPortfolioTemplates/)
+
 用彩色软盘选择作品，在 Macintosh 屏幕中阅读介绍、浏览图片，并直接与项目网页交互。
 
 ![Macintosh portfolio preview](macintosh-portfolio/docs/preview.png)
@@ -31,6 +33,12 @@ python3 -m http.server 4173 --bind 127.0.0.1
 ```
 
 打开 [http://localhost:4173/](http://localhost:4173/)。不要直接双击 `index.html`，`file://` 会限制模块和模型加载。
+
+### GitHub Pages 预览
+
+仓库附带的 [Pages 工作流](.github/workflows/pages.yml) 会在 `main` 更新后测试并自动发布模板，也可在 Actions 中手动运行。此演示独立于作者的个人主页。
+
+Fork 后，在 **Settings → Pages → Source → GitHub Actions** 中启用，再运行工作流。模板发布在该仓库的 Pages 地址，无需额外添加 `/macintosh-portfolio/`。
 
 ### 换成自己的作品集
 

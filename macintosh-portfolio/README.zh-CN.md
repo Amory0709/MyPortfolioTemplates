@@ -192,7 +192,9 @@ macintosh-portfolio/
 
 将本目录的运行文件与 `assets/`、`vendor/` 保持相对路径上传到静态站点即可；没有构建产物。可放在站点根目录，也可放在 `/macintosh-portfolio/` 等子目录。部署服务需正确提供 `.mjs` JavaScript、`.wasm` WebAssembly 和 PDF 文件。
 
-更新模板仓库不会自动发布你的个人站点。使用 GitHub Pages 时，配置要发布的分支 / 目录或适合自己的工作流；若发布仓库根目录，模板位于该站点的 `/macintosh-portfolio/` 路径。
+[模板在线演示](https://amory0709.github.io/MyPortfolioTemplates/) 由仓库附带的 [Pages 工作流](../.github/workflows/pages.yml) 发布。每次更新 `main` 后都会运行测试，仅发布静态运行文件、素材、运行库及许可证。模板目录直接作为部署根目录，因此演示地址无需额外添加 `/macintosh-portfolio/`。这不会更新你另外的个人站点。
+
+部署自己的 Fork 时，在 **Settings → Pages → Source → GitHub Actions** 中启用，然后从 Actions 运行 **Deploy template preview to GitHub Pages**。也可使用其他静态托管服务；若改为发布整个仓库根目录，模板才位于该站点的 `/macintosh-portfolio/` 路径。
 
 只上传需要公开的资源。`tests/`、`docs/` 和旧设计工具不影响模板运行，部署时可省略；不要遗漏简历的 `resume-preview.html`、`resume-preview.mjs` 或 `vendor/pdfjs/`。
 

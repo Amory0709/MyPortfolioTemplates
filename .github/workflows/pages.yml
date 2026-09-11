@@ -1,0 +1,52 @@
+name: Deploy template preview to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Test template
+        run: npm --prefix macintosh-portfolio test
+
+      - name: Stage static template
+        run: |
+          mkdir -p _site
+          cp macintosh-portfolio/*.html macintosh-portfolio/*.mjs macintosh-portfolio/config*.json _site/
+          cp -R macintosh-portfolio/assets macintosh-portfolio/vendor _site/
+          cp LICENSE _site/LICENSE
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

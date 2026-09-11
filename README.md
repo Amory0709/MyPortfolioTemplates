@@ -6,6 +6,8 @@ Configurable, self-hostable portfolio templates. The repository currently includ
 
 ## Macintosh Portfolio
 
+[Open the live template demo](https://amory0709.github.io/MyPortfolioTemplates/)
+
 Select a project with a colorful floppy disk, read its introduction and view screenshots on the Macintosh screen, then interact with the actual project website inside the CRT.
 
 ![Macintosh portfolio preview](macintosh-portfolio/docs/preview.png)
@@ -31,6 +33,12 @@ python3 -m http.server 4173 --bind 127.0.0.1
 ```
 
 Open [http://localhost:4173/](http://localhost:4173/). Do not double-click `index.html`: `file://` restricts module and model loading.
+
+### GitHub Pages preview
+
+The included [Pages workflow](.github/workflows/pages.yml) tests the template and publishes it automatically when `main` is updated. It can also be run manually from Actions. This demo is separate from the author's personal homepage.
+
+For your own fork, select **Settings → Pages → Source → GitHub Actions**, then run the workflow. The template is published at your repository's Pages URL, with no additional `/macintosh-portfolio/` suffix.
 
 ### Make it your own
 
