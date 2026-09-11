@@ -3,15 +3,21 @@ import { GLTFLoader } from './vendor/three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from './vendor/three/addons/environments/RoomEnvironment.js';
 import html2canvas from './vendor/html2canvas.esm.js';
 import { CameraFocus, wheelPixels } from './camera-focus.mjs?v=4';
-import { sceneLayout, diskPlacement, sceneCameraFrames, cameraPose, projectViewFocus, anchorFarthestView, FAR_REFERENCE_FOCUS } from './scene-layout.mjs?v=6';
+import { sceneLayout, diskPlacement, sceneCameraFrames, cameraPose, projectViewFocus, anchorFarthestView, FAR_REFERENCE_FOCUS } from './scene-layout.mjs?v=8';
+import { MOBILE_PAN_QUERY, sceneStageWidth, resizedScrollLeft } from './mobile-pan.mjs';
 import { ScreenPortal } from './screen-portal.mjs?v=2';
-import { projectScreen } from './project-screen.mjs?v=3';
+import { projectScreen } from './project-screen.mjs?v=5';
 import { createProjectLabelTexture, mapLabelGeometry } from './project-label.mjs';
+import { setSceneLoadState } from './scene-loading.mjs';
+import { DesktopResume } from './desktop-resume.mjs';
 import { prepareFloppy, mapScreenGeometry, fitFloppyToDrive, pointerNDC, ease } from './scene-geometry.mjs?v=5';
 
 export class HeroView {
   constructor(canvas, projects) {
     this.canvas = canvas;
+    this.viewport = document.getElementById('sceneViewport');
+    this.stage = document.getElementById('sceneStage');
+    this.diskScroll = document.getElementById('diskScroll');
     this.projects = projects;
     this.inner = document.getElementById('screenInner');
     this.status = document.getElementById('sceneStatus');
@@ -25,6 +31,7 @@ export class HeroView {
     this.pointer = new THREE.Vector2();
     this.cameraFocus = new CameraFocus();
     this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.panQuery = window.matchMedia(MOBILE_PAN_QUERY);
     try {
       this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     } catch (error) {
@@ -59,19 +66,30 @@ export class HeroView {
     floor.receiveShadow = true;
     this.scene.add(floor);
     this.camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
+    this.desktopResume = new DesktopResume(this.inner, document.getElementById('desktopResume'),
+      () => document.getElementById('resumeButton').click(),
+      () => this.paintScreen().catch(error => console.error('Desktop could not repaint.', error)));
     this.resize();
     this.observer = new ResizeObserver(() => this.resize());
-    this.observer.observe(canvas);
+    this.observer.observe(this.viewport || canvas);
     canvas.addEventListener('pointermove', event => this.onPointerMove(event));
     canvas.addEventListener('pointerleave', () => {
       this.targetPointer.set(0, 0);
       this.setHovered(-1);
     });
     canvas.addEventListener('click', event => this.onClick(event));
+    this.diskScroll?.addEventListener('scroll', () => {
+      this.diskScrollTime = performance.now();
+      this.sceneDirty = true;
+    }, { passive: true });
+    this.diskScroll?.addEventListener('click', event => {
+      if (performance.now() - (this.diskScrollTime || -1000) > 140) this.onClick(event);
+    });
     document.querySelector('.page').addEventListener('wheel', event => this.onWheel(event), { passive: false });
     document.getElementById('zoomIn').addEventListener('click', () => this.cameraFocus.zoom(-160, performance.now(), this.reducedMotion));
     document.getElementById('zoomOut').addEventListener('click', () => this.cameraFocus.zoom(160, performance.now(), this.reducedMotion));
     document.getElementById('zoomReset').addEventListener('click', () => {
+      this.centerScene();
       if (this.active !== -1) this.cameraFocus.transition(this.projectFocus, performance.now(), 650, 'auto', this.reducedMotion);
       else this.cameraFocus.set(this.active !== -1, performance.now(), this.reducedMotion);
     });
@@ -87,17 +105,26 @@ export class HeroView {
     canvas.addEventListener('keydown', event => {
       if (!this.floppies.length) return;
       if (['ArrowLeft', 'ArrowRight'].includes(event.key)) {
+        this.desktopResume.clear();
         event.preventDefault();
         this.setHovered((Math.max(0, this.hovered) + (event.key === 'ArrowRight' ? 1 : this.projects.length - 1)) % this.projects.length);
       }
       if (event.key === 'Enter' || event.key === ' ') {
+        if (this.active === -1 && this.desktopResume.selected) {
+          event.preventDefault(); this.desktopResume.open(); return;
+        }
         event.preventDefault(); this.insert(Math.max(0, this.hovered));
       }
     });
     const picker = document.getElementById('projectPicker');
+    this.diskPicker = picker;
     projects.forEach((project, index) => {
       const button = document.createElement('button');
-      button.textContent = project.title;
+      button.type = 'button';
+      button.setAttribute('aria-pressed', 'false');
+      const label = document.createElement('span');
+      label.textContent = project.title;
+      button.append(label);
       button.addEventListener('click', () => this.insert(index));
       picker.append(button);
     });
@@ -107,7 +134,7 @@ export class HeroView {
 
   fail(message, error) {
     this.status.textContent = message;
-    this.canvas.dataset.loadState = 'error';
+    setSceneLoadState(document, 'error');
     console.error(message, error);
   }
 
@@ -180,7 +207,9 @@ export class HeroView {
       this.resize();
       await this.paintScreen();
       this.status.textContent = 'Select a disk to explore a project.';
-      this.canvas.dataset.loadState = 'ready';
+      // Reveal only after the models and their first CRT texture are rendered.
+      this.renderer.render(this.scene, this.camera);
+      setSceneLoadState(document, 'ready');
       this.updateDiagnostics();
     } catch (error) {
       this.fail('The 3D scene could not load. Open this page through the local preview server and reload.', error);
@@ -188,10 +217,26 @@ export class HeroView {
   }
 
   resize() {
-    const { clientWidth: width, clientHeight: height } = this.canvas;
-    if (!width || !height) return;
-    this.layoutMode = sceneLayout(width, height);
-    this.mobile = this.layoutMode === 'portrait';
+    const { clientWidth: viewportWidth, clientHeight: height } = this.viewport || this.canvas;
+    if (!viewportWidth || !height) return;
+    this.panScene = this.panQuery?.matches ?? viewportWidth <= 760;
+    const width = sceneStageWidth(viewportWidth, height, this.panScene);
+    const nextMax = Math.max(0, width - viewportWidth);
+    const nextLeft = resizedScrollLeft(this.diskScroll?.scrollLeft || 0, this.panMax, nextMax);
+    this.panMax = nextMax;
+    this.viewportWidth = viewportWidth;
+    if (this.stage) {
+      this.stage.style.width = `${width}px`;
+      this.stage.style.marginLeft = `${-nextMax / 2}px`;
+    }
+    if (this.diskScroll) {
+      this.diskScroll.hidden = !this.panScene;
+      this.diskScroll.firstElementChild.style.width = `${width}px`;
+    }
+    // Keep the desktop camera centered; only the waiting disks can scroll.
+    this.layoutMode = this.panScene ? 'row' : sceneLayout(width, height);
+    this.mobile = !this.panScene && this.layoutMode === 'portrait';
+    this.canvas.dataset.mobilePan = String(this.panScene);
     this.canvas.dataset.layoutMode = this.layoutMode;
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
@@ -199,9 +244,17 @@ export class HeroView {
     this.sceneDirty = true;
     this.baseCamera = this.mobile ? new THREE.Vector3(0, 1.5, 5.4) : new THREE.Vector3(0, 1.10, 4.65);
     this.cameraTarget = this.mobile ? new THREE.Vector3(0, 0.45, 0) : new THREE.Vector3(0, 0.55, 0);
-    if (this.floppies.length) this.arrangeFloppies();
+    if (this.floppies.length) {
+      this.arrangeFloppies();
+    }
     if (this.macBounds) this.fitSceneCamera();
     this.updateCamera(performance.now());
+    if (this.viewport) this.viewport.scrollLeft = 0;
+    if (this.diskScroll) this.diskScroll.scrollLeft = nextLeft;
+    this.updateDiskScroll();
+    // Resizing clears the drawing buffer; do not leave a blank canvas while a
+    // mobile browser defers the next animation frame during viewport changes.
+    if (this.mac) this.renderer.render(this.scene, this.camera);
   }
 
   fitSceneCamera() {
@@ -217,7 +270,8 @@ export class HeroView {
     anchorFarthestView(this.cameraFrames, anchor);
     // User-approved insertion view (2026-09-10 21:46): prioritize the CRT
     // and seated disk, not the waiting row or the full computer casing.
-    this.projectFocus = projectViewFocus(this.cameraFrames, [this.screenBounds, inserted], this.camera.aspect, .95);
+    const visibleWidth = this.panScene ? this.viewportWidth / (this.camera.aspect * this.canvas.clientHeight) : 1;
+    this.projectFocus = projectViewFocus(this.cameraFrames, [this.screenBounds, inserted], this.camera.aspect, .95, .95 * visibleWidth);
     if (this.floppies[this.active]?.state === 'inserted') this.cameraFocus.transition(this.projectFocus, performance.now(), 250, 'auto', this.reducedMotion);
   }
 
@@ -226,6 +280,7 @@ export class HeroView {
       const { scale, position } = diskPlacement(index, this.layoutMode || (this.mobile ? 'portrait' : 'row'), this.floppies.length);
       f.homeScale = scale;
       f.home = position;
+      f.group.visible = true;
       const facing = Math.atan2(-f.home.x, this.baseCamera.z - f.home.z);
       // The canonical +Z face carries the paper label; keep it toward the viewer.
       f.homeQuaternion = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, facing + 0.85, 0));
@@ -244,6 +299,48 @@ export class HeroView {
         f.motion.to.copy(this.seatedPosition());
       }
     });
+  }
+
+  centerScene() {
+    if (!this.panScene || !this.diskScroll) return;
+    this.diskScroll.scrollTo({ left: this.panMax / 2, behavior: this.reducedMotion ? 'instant' : 'smooth' });
+  }
+
+  displayHome(f) {
+    return f.home.clone().add(new THREE.Vector3(this.panScene ? this.diskOffset || 0 : 0, 0, 0));
+  }
+
+  updateDiskScroll() {
+    if (!this.diskScroll) return;
+    if (!this.panScene || !this.floppyBounds || !this.floppies.length) {
+      this.diskScroll.hidden = !this.panScene;
+      this.diskScroll.style.height = '0px';
+      this.diskOffset = 0;
+      return;
+    }
+    const width = this.canvas.clientWidth, height = this.canvas.clientHeight;
+    const home = this.floppies[0].home;
+    const a = home.clone().project(this.camera);
+    const b = home.clone().add(new THREE.Vector3(1, 0, 0)).project(this.camera);
+    const pixelsPerUnit = (b.x - a.x) * width / 2;
+    this.diskOffset = (this.panMax / 2 - this.diskScroll.scrollLeft) / pixelsPerUnit;
+    this.canvas.dataset.diskOffset = this.diskOffset.toFixed(4);
+    // The transparent native scroller covers only the projected waiting row.
+    // It contains no duplicate disks; the real meshes stay in the main scene.
+    let top = height, bottom = 0;
+    for (const f of this.floppies) {
+      const matrix = new THREE.Matrix4().compose(f.home, f.homeQuaternion, new THREE.Vector3().setScalar(f.homeScale));
+      const box = this.floppyBounds.clone().applyMatrix4(matrix);
+      for (const y of [box.min.y, box.max.y + .05]) for (const z of [box.min.z, box.max.z]) {
+        const point = new THREE.Vector3(0, y, z).project(this.camera);
+        const pixelY = (1 - point.y) * height / 2;
+        top = Math.min(top, pixelY - 8); bottom = Math.max(bottom, pixelY + 8);
+      }
+    }
+    top = Math.max(0, top); bottom = Math.min(height, bottom);
+    this.diskScroll.hidden = false;
+    this.diskScroll.style.top = `${top}px`;
+    this.diskScroll.style.height = `${Math.max(0, bottom - top)}px`;
   }
 
   async paintScreen() {
@@ -266,23 +363,25 @@ export class HeroView {
     this.scene.updateMatrixWorld(true);
     this.raycaster.setFromCamera(pointerNDC(event, this.canvas.getBoundingClientRect()), this.camera);
     // Include the Mac so a disk behind its casing cannot be clicked through it.
-    return this.raycaster.intersectObjects([this.mac, ...this.floppies.map(f => f.group)], true)[0];
+    return this.raycaster.intersectObjects([this.mac, ...this.floppies.filter(f => f.group.visible).map(f => f.group)], true)[0];
   }
 
   onPointerMove(event) {
     if (!this.mac) return;
+    if (this.panScene) return;
     const ndc = pointerNDC(event, this.canvas.getBoundingClientRect());
     this.targetPointer.copy(ndc);
     const hit = this.hit(event);
     this.setHovered(hit?.object.userData.floppyIndex ?? -1);
-    this.canvas.style.cursor = hit && (this.hovered !== -1 || hit.object === this.screen && this.active !== -1) ? 'pointer' : 'default';
+    const resumeHit = this.active === -1 && hit?.object === this.screen && this.desktopResume?.hit(hit.uv);
+    this.canvas.style.cursor = resumeHit || hit && (this.hovered !== -1 || hit.object === this.screen && this.active !== -1) ? 'pointer' : 'default';
   }
 
   onWheel(event) {
     // Preserve browser zoom shortcuts and independently scrollable accessibility panels.
     if (!this.mac || !event.cancelable || event.ctrlKey || event.metaKey || event.shiftKey ||
       Math.abs(event.deltaX) >= Math.abs(event.deltaY) ||
-      event.target?.closest?.('.credit-block, .accessible-picker, .screen-portal')) return;
+      event.target?.closest?.('.credit-block, .accessible-picker, .screen-portal, .disk-scroll')) return;
     const delta = wheelPixels(event.deltaY, event.deltaMode, this.canvas.clientHeight);
     event.preventDefault();
     this.cameraFocus.zoom(delta, performance.now(), this.reducedMotion);
@@ -299,6 +398,12 @@ export class HeroView {
   onClick(event) {
     if (!this.mac) return;
     const hit = this.hit(event);
+    if (this.active === -1 && hit?.object === this.screen &&
+      this.desktopResume?.click(hit.uv, performance.now(), event.detail)) {
+      this.status.textContent = 'Resume selected · double-click or press Enter to open.';
+      return;
+    }
+    this.desktopResume?.clear();
     const index = hit?.object.userData.floppyIndex;
     if (index !== undefined) { this.insert(index); return; }
     if (hit?.object === this.screen && this.active !== -1 && hit.uv) {
@@ -328,11 +433,14 @@ export class HeroView {
   }
 
   returnHome(f) {
-    this.move(f, 'ejecting', f.home.clone(), f.homeQuaternion.clone(), 550, () => { f.state = 'home'; }, 0.10, f.homeScale);
+    this.move(f, 'ejecting', this.displayHome(f), f.homeQuaternion.clone(), 550, () => {
+      f.state = 'home'; f.group.visible = true;
+    }, 0.10, f.homeScale);
   }
 
   insert(index) {
     if (!this.floppies[index]) return;
+    this.desktopResume?.clear();
     this.closeProject(false);
     if (this.active === index) { this.eject(); return; }
     this.cameraFocus.set(false, performance.now(), this.reducedMotion);
@@ -358,9 +466,11 @@ export class HeroView {
   showProject(index, focusCamera = true) {
     if (focusCamera) this.cameraFocus.transition(this.projectFocus, performance.now(), 1200, 'auto', this.reducedMotion);
     const p = this.projects[index];
-    projectScreen(p).then(() => {
+    const repaint = () => {
       if (this.active === index && !this.portal?.active) this.paintScreen();
-    }).catch(error => console.error('Project preview could not render.', error));
+    };
+    projectScreen(p, document, { onArtworkReady: repaint }).then(repaint)
+      .catch(error => console.error('Project preview could not render.', error));
     this.inner.classList.add('has-project');
     this.status.textContent = p.title;
     const link = document.getElementById('activeProjectLink');
@@ -371,6 +481,7 @@ export class HeroView {
   }
 
   eject() {
+    this.desktopResume?.clear();
     this.closeProject(false);
     this.cameraFocus.set(false, performance.now(), this.reducedMotion);
     if (this.active === -1) return;
@@ -440,7 +551,7 @@ export class HeroView {
       target = this.cameraTarget.clone();
       target.y += focus * (this.mobile ? 0.20 : 0.18);
     }
-    if (!this.reducedMotion && this.active === -1) {
+    if (!this.panScene && !this.reducedMotion && this.active === -1) {
       this.camera.position.x += this.pointer.x * 0.065;
       this.camera.position.y += this.pointer.y * 0.035;
     }
@@ -459,15 +570,20 @@ export class HeroView {
     this.canvas.dataset.activeProject = String(this.active);
     this.canvas.dataset.screenSurface = this.screen?.name || '';
     this.canvas.dataset.floppyCount = String(this.floppies.length);
+    if (this.diskPicker) [...this.diskPicker.children].forEach((button, index) => {
+      button.setAttribute('aria-pressed', String(index === this.active));
+    });
   }
 
   tick(time) {
     this.frame = requestAnimationFrame(next => this.tick(next));
     this.pointer.lerp(this.targetPointer, 0.06);
     this.updateCamera(time);
+    this.updateDiskScroll();
     let objectsMoving = false;
     for (const f of this.floppies) {
       if (f.motion) {
+        if (f.state === 'ejecting') f.motion.to.copy(this.displayHome(f));
         objectsMoving = true;
         const m = f.motion;
         const t = Math.min(1, (time - m.start) / m.duration);
@@ -478,7 +594,7 @@ export class HeroView {
         f.group.scale.setScalar(THREE.MathUtils.lerp(m.fromScale, m.toScale, progress));
         if (t === 1) { f.motion = null; m.done?.(); }
       } else if (f.state === 'home') {
-        const position = f.home.clone();
+        const position = this.displayHome(f);
         if (this.hovered === f.index) position.y += 0.045;
         objectsMoving ||= f.group.position.distanceToSquared(position) > 1e-8 || f.group.quaternion.angleTo(f.homeQuaternion) > .001;
         f.group.position.lerp(position, this.reducedMotion ? 1 : 0.12);

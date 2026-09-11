@@ -1,6 +1,7 @@
-import { loadConfig, applyConfig } from './configuration.mjs?v=5';
-import { HeroView } from './hero.mjs?v=19';
-import { ResumeView } from './resume.mjs?v=3';
+import { loadConfig, applyConfig } from './configuration.mjs?v=6';
+import { HeroView } from './hero.mjs?v=26';
+import { ResumeView } from './resume.mjs?v=4';
+import { setSceneLoadState } from './scene-loading.mjs';
 
 try {
   const config = await loadConfig();
@@ -13,6 +14,6 @@ try {
   }
 } catch (error) {
   document.getElementById('sceneStatus').textContent = `Configuration / startup error: ${error.message}`;
-  document.getElementById('hero3d').dataset.loadState = 'error';
+  setSceneLoadState(document, 'error');
   console.error(error);
 }

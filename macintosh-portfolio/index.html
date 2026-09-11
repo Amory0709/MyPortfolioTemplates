@@ -393,6 +393,12 @@
     .os-icon .icon-label { font-size: 11px; font-weight: 400; letter-spacing: 0; color: #111; background: #d5d6d3; text-shadow: none; white-space: nowrap; }
     .os-icon.system-disk { top: 24px; right: 18px; }
     .os-icon.trash { bottom: 24px; right: 18px; }
+    .os-icon.resume-file { top: 28px; left: 28px; width: 104px; max-width: 104px; min-height: 96px; padding: 8px; gap: 8px; }
+    .os-icon.resume-file[hidden] { display: none; }
+    .resume-file svg { display: block; width: 42px; height: 50px; }
+    .os-icon.resume-file .icon-label { padding: 2px 5px; font-size: 15px; line-height: 1.3; }
+    .os-icon.resume-file.is-selected .icon-label { color: #fff; background: #171817; }
+    .resume-file.is-selected svg { background: #737570; outline: 1px dotted #171817; outline-offset: 5px; }
     .project-card { padding: 22px; gap: 20px; background: #fafafa; }
     .pc-row1 { font-size: 14px; }
     .pc-logo { font-size: 25px; }
@@ -539,7 +545,25 @@
     #artworkFallback { padding: 18px; font: 18px/1.4 sans-serif; }
     .without-artwork .pc-right { display: none; }
     .without-artwork .pc-desc { flex: 1; padding-top: 12px; }
-    .header-actions { grid-column: 3; display: flex; align-items: center; justify-content: flex-end; gap: 14px; min-width: 0; }
+    /* Full-bleed artwork, raster-safe frosted glass, then crisp foreground copy. */
+    .project-card { inset: 0; padding: 0; gap: 0; border: 0; border-radius: 0; background: #dce3ed; }
+    .pc-background { position: absolute; inset: 0; z-index: 0; overflow: hidden; }
+    .pc-background .pc-cover { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .pc-frost { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+    .pc-frost[hidden] { display: none; }
+    .pc-glass { position: absolute; inset: 0; z-index: 2; background: linear-gradient(115deg, rgba(248,250,255,.86), rgba(248,250,255,.60) 65%, rgba(248,250,255,.36)); }
+    .pc-content { position: relative; z-index: 3; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 22px; min-height: 0; height: 100%; padding: 44px 48px; }
+    .pc-content .pc-title { font-size: var(--screen-title-size, 48px); line-height: 1.05; border: 0; padding: 0; margin: 0; max-width: 100%; letter-spacing: -.035em; color: #101623; }
+    .pc-content .pc-desc { flex: 0 0 auto; padding: 0; max-width: 500px; font-size: var(--screen-description-size, 22px); line-height: 1.4; color: #263244; }
+    .pc-content .pc-cta { align-self: flex-start; margin: 6px 0 0; padding: 14px 22px; font-size: var(--screen-button-size, 22px); border: 1px solid #152133; border-radius: 28px; background: #152133; color: #fff; box-shadow: none; }
+    .pc-content .pc-cta:hover { background: #263a55; }
+    .pc-content .pc-cta:focus-visible { outline: 3px solid #152133; outline-offset: 4px; }
+    .without-artwork .pc-background { background: linear-gradient(135deg, #dae4f4, #f1e7df); }
+    #artworkFallback { position: absolute; right: 20px; bottom: 14px; padding: 0; font-size: 14px; color: #354256; }
+    .header-actions { --icon-gap: 8px; grid-column: 3; display: flex; align-items: center; justify-content: flex-end; gap: var(--icon-gap); min-width: 0; }
+    .header-actions .socials { display: flex; flex-wrap: nowrap; max-width: none; gap: var(--icon-gap); }
+    .header-actions .socials a { flex: 0 0 32px; width: 32px; min-width: 32px; height: 32px; padding: 0; justify-content: center; }
+    .header-actions .socials svg { width: 18px; height: 18px; }
     .resume-button { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 32px; height: 32px; padding: 0; border: 0; color: #111; }
     .resume-button svg { display: block; width: 18px; height: 18px; }
     .resume-button:hover { background: #ededeb; }
@@ -558,14 +582,54 @@
     .resume-status { margin: 0; padding: 12px 20px; font-size: 13px; line-height: 1.5; color: #555; }
     .resume-preview { display: block; flex: 1; min-height: 0; width: 100%; border: 0; background: #e8e8e6; }
     @media (max-width: 760px) {
-      .header-actions { grid-column: 2; grid-row: 1; gap: 8px; flex-wrap: wrap; max-width: 190px; }
-      .header-actions .socials { max-width: 110px; }
+      .header-actions { --icon-gap: 4px; grid-column: 2; grid-row: 1; flex-wrap: wrap; max-width: 190px; }
       .resume-button { padding: 0; }
       .resume-dialog { width: calc(100vw - 16px); height: calc(100dvh - 24px); box-shadow: 3px 3px 0 #111; }
       .resume-toolbar { padding: 10px 12px; gap: 8px; }
       .resume-toolbar h2 { font-size: 20px; }
       .resume-toolbar button, .resume-toolbar a { min-height: 44px; padding: 0 10px; }
       .resume-status { padding: 10px 12px; }
+    }
+    .scene-stage { position: relative; width: 100%; height: 100%; overflow: hidden; }
+    .scene-loader { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; background: #fafafa; pointer-events: none; opacity: 1; transition: opacity 360ms ease, visibility 0s linear 360ms; }
+    .scene-loader[data-state='ready'] { opacity: 0; visibility: hidden; }
+    .loader-content { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px; text-align: center; color: #777970; }
+    .loader-mac { width: clamp(110px, 20vh, 170px); height: auto; overflow: visible; animation: mac-bob 3s ease-in-out infinite; }
+    .loader-outline { fill: none; stroke: currentColor; stroke-width: 2; stroke-dasharray: 6 7; stroke-linecap: round; stroke-linejoin: round; animation: mac-dashes 12s linear infinite; }
+    .loader-face { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .loader-eyes { transform-box: fill-box; transform-origin: center; animation: mac-blink 4.6s ease-in-out infinite; }
+    .loader-caption { display: flex; align-items: baseline; gap: 3px; font-size: 15px; font-weight: 500; color: #4f514b; }
+    .loader-dots { display: inline-flex; gap: 3px; margin-left: 3px; }
+    .loader-dots i { width: 3px; height: 3px; border-radius: 50%; background: currentColor; animation: mac-dot 1.4s ease-in-out infinite; }
+    .loader-dots i:nth-child(2) { animation-delay: 160ms; }
+    .loader-dots i:nth-child(3) { animation-delay: 320ms; }
+    .loader-note { margin: 0; font-size: 12px; line-height: 1.5; color: #8b8d85; }
+    .scene-loader[data-state='error'] .loader-dots { display: none; }
+    .scene-loader[data-state='error'] * { animation: none; }
+    @keyframes mac-bob { 0%, 100% { transform: translateY(2px); } 50% { transform: translateY(-4px); } }
+    @keyframes mac-dashes { to { stroke-dashoffset: -52; } }
+    @keyframes mac-blink { 0%, 43%, 49%, 100% { transform: scaleY(1); } 46% { transform: scaleY(.12); } }
+    @keyframes mac-dot { 0%, 70%, 100% { transform: translateY(0); opacity: .35; } 35% { transform: translateY(-3px); opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) {
+      .scene-loader { transition: none; }
+      .scene-loader * { animation: none !important; }
+    }
+    .mobile-scene-hint { display: none; }
+    .disk-scroll { display: none; }
+    @media (max-width: 760px), (max-height: 500px) and (pointer: coarse) {
+      .hero { grid-template-rows: minmax(0, 1fr) auto auto; }
+      .hero-canvas-wrap {
+        grid-row: 1; overflow: hidden;
+      }
+      .disk-scroll:not([hidden]) {
+        display: block; position: absolute; left: 0; width: 100%; z-index: 3;
+        overflow-x: auto; overflow-y: hidden; touch-action: pan-x;
+        overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: #b5b5b1 transparent;
+        -webkit-overflow-scrolling: touch;
+      }
+      .disk-scroll > div { height: 1px; pointer-events: none; }
+      .mobile-scene-hint { grid-row: 2; display: block; margin: 4px 0 0; text-align: center; font-size: 10px; color: #777; }
+      .scene-controls { grid-row: 3; }
     }
   </style>
 </head>
@@ -588,8 +652,26 @@
 
     <!-- =================== HERO (single 3D scene) =================== -->
     <section class="hero" aria-label="Macintosh 128K portfolio">
-      <div class="hero-canvas-wrap">
-        <canvas class="hero-3d" id="hero3d" tabindex="0" role="application" aria-label="3D Macintosh portfolio. Scroll to zoom. Left and right arrows choose a disk, Enter inserts, Escape ejects and resets the view." aria-describedby="sceneStatus"></canvas>
+      <div class="hero-canvas-wrap" id="sceneViewport">
+        <div class="scene-loader" id="sceneLoader" data-state="loading">
+          <div class="loader-content">
+            <svg class="loader-mac" viewBox="0 0 160 190" aria-hidden="true">
+              <g class="loader-outline">
+                <rect x="23" y="13" width="114" height="147" rx="10"/>
+                <rect x="35" y="29" width="90" height="77" rx="9"/>
+                <path d="M29 160v16h102v-16M85 133h35M39 147h9M43 141v12"/>
+              </g>
+              <g class="loader-face">
+                <g class="loader-eyes"><path d="M61 57v7M98 57v7"/></g>
+                <path d="M80 61v16h-6M62 85q18 12 36 0"/>
+              </g>
+            </svg>
+            <div class="loader-caption"><span id="loaderTitle">Waking up the Macintosh</span><span class="loader-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+            <p class="loader-note" id="loaderNote">A little retro magic is on its way.</p>
+          </div>
+        </div>
+        <div class="scene-stage" id="sceneStage">
+        <canvas class="hero-3d" id="hero3d" tabindex="0" role="application" aria-label="3D Macintosh portfolio. Scroll to zoom. Double-click the Resume.pdf desktop file to open the resume. Left and right arrows choose a disk, Enter opens the selected item, Escape ejects and resets the view." aria-describedby="sceneStatus"></canvas>
         <div class="screen-portal" id="screenPortal" hidden></div>
 
         <!-- Offscreen UI source, rasterized onto the original curved CRT mesh. -->
@@ -606,6 +688,10 @@
                 <span class="menu-item">Special</span>
               </div>
               <div class="os-canvas">
+                <button class="os-icon resume-file" id="desktopResume" type="button" tabindex="-1" aria-label="Resume" aria-haspopup="dialog" aria-controls="resumeDialog" hidden>
+                  <svg viewBox="0 0 42 50" aria-hidden="true" shape-rendering="crispEdges"><path d="M4 1H27L38 12V48H4Z" fill="#fafafa" stroke="#171817" stroke-width="2"/><path d="M27 1V12H38M10 23H31M10 29H31M10 35H25" fill="none" stroke="#171817" stroke-width="2"/></svg>
+                  <span class="icon-label">Resume.pdf</span>
+                </button>
                 <div class="os-icon system-disk">
                   <div class="icon-box floppy-icon"></div>
                   <div class="icon-label">System Disk</div>
@@ -619,16 +705,19 @@
 
             <!-- Active state: project card (rendered when a floppy is inserted) -->
             <div class="project-card" id="projectCard">
+              <div class="pc-background">
+                <div class="pc-cover" id="pcCover" data-presentation="fullscreen"><img id="projectArtwork" alt=""></div>
+              </div>
+              <canvas class="pc-frost" id="projectFrost" aria-hidden="true" hidden></canvas>
+              <div class="pc-glass" aria-hidden="true"></div>
+              <div class="pc-content">
               <div class="pc-row1" id="projectNavigation" hidden>
 <span class="pc-nav" id="screenNav"></span>
               </div>
               <div class="pc-title" id="pcTitle">—</div>
-              <div class="pc-body">
-                <div class="pc-right">
-                  <div class="pc-cover" id="pcCover"><img id="projectArtwork" alt=""><span id="artworkFallback" hidden>Preview unavailable</span></div>
-                </div>
                 <div class="pc-desc" id="pcDesc">—</div>
                 <button class="pc-cta" id="pcCta" type="button" tabindex="-1">View project →</button>
+                <span id="artworkFallback" hidden>Preview unavailable</span>
               </div>
             </div>
 
@@ -636,7 +725,10 @@
         </div>
 
         <div class="no-webgl-fallback">WebGL unavailable — please enable hardware acceleration</div>
+        </div>
+        <div class="disk-scroll" id="diskScroll" aria-hidden="true" hidden><div></div></div>
       </div>
+      <p class="mobile-scene-hint">← Swipe the disks to explore →</p>
       <div class="scene-controls">
         <p id="sceneStatus" role="status" aria-live="polite">Loading the Macintosh…</p>
         <div class="project-actions-slot"><div id="projectActions" hidden>
@@ -694,7 +786,7 @@
   }
   </script>
 
-  <script type="module" src="./app.mjs?v=12"></script>
+  <script type="module" src="./app.mjs?v=19"></script>
   <noscript><p class="startup-error">Please enable JavaScript to load this 3D portfolio.</p></noscript>
 
 </body>

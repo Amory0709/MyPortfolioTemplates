@@ -61,7 +61,9 @@ Empty links are hidden. Navigation items can also specify `newTab` and `screen: 
 
 ## Projects, floppy colors, and images
 
-Each entry in the `projects` array represents one floppy disk. For example:
+Each entry in the `projects` array represents one floppy disk.
+
+Array order controls the disks and previous/next navigation. To show newest first, order the entries yourself; the template does not infer dates from GitHub. Updating this template does not replace its examples with a personal site's project list. Example entry:
 
 ```json
 {
@@ -89,10 +91,12 @@ Each entry in the `projects` array represents one floppy disk. For example:
 - `desc`: introduction body text. Aim for approximately 200 English characters or fewer; put detailed information on the project website.
 - `link`: project URL. If empty or `"#"`, with no separate embed URL, only the introduction is shown and no invalid open button appears.
 - `screen.image.src`: actual image file path. Add the file before updating the configuration; leave empty to hide the image.
-- `fit: "cover"` fills the image area proportionally and crops it; `"contain"` shows the entire image proportionally and may leave margins. The legacy `"concept"` value is retained only for compatibility and is not recommended for new configurations.
+- Fullscreen introduction backgrounds always use proportional `cover` sizing, cropping instead of stretching. Legacy `fit` values remain valid configuration, but this layout uses `cover` even when `contain` or `concept` was specified.
 - PNG, JPG, WebP, and SVG images are supported. Same-origin assets are recommended. Cross-origin images need CORS permission; otherwise the image description is shown.
 
-Introductions use a top heading, large screenshot, body text below, and a full-width outlined button. The logical canvas is 640 × 480. Default heading/body/button font sizes are 40/17/18 px. Top-level `screen` settings provide defaults that each project's `screen` can override. Allowed size ranges are 24–60, 14–28, and 14–26 respectively. Very long text or maximum font sizes can overflow the fixed-size card.
+Introductions have three layers: fullscreen project artwork, light frosted glass, and sharp title/body/button content. The blurred image is painted into a canvas before CRT rasterization, so the effect works inside the 3D screen without relying on CSS backdrop-filter support. Missing artwork uses a soft background; slow images recover and repaint when they finish loading, without requiring reinsertion.
+
+The logical canvas is 640 × 480. Fallback heading/body/button font sizes are 48/22/22 px; existing configuration values still override them. Top-level `screen` settings provide defaults that each project's `screen` can override. Allowed size ranges are 24–60, 14–28, and 14–26 respectively. Very long text or maximum font sizes can overflow the fixed-size card.
 
 Example screenshots are in [assets/projects/](assets/projects/); see the [asset notes](assets/projects/README.md) for sources and third-party credits. Replace the images and copy so they accurately describe your own work.
 
@@ -110,7 +114,7 @@ Click **View project** inside the CRT or below the screen to open the actual pro
 
 ## Bilingual résumés
 
-Click the document icon in the top-right corner to open the résumé dialog. It supports Chinese/English switching, page-by-page PDF preview, downloading the original PDF in the selected language, and opening it separately.
+Click the document icon in the top-right corner, or double-click `Resume.pdf` on the Macintosh desktop, to open the same résumé dialog. One click selects the desktop file; double-click, double-tap on a phone, or press Enter/Space after selecting it to open. Both entries use the same configuration and files. The dialog supports Chinese/English switching, page-by-page PDF preview, downloading the original PDF in the selected language, and opening it separately.
 
 Two PDFs **clearly marked as placeholders, not real résumés**, are included for testing. When your actual résumés are ready, put both PDFs in `assets/resume/` and update:
 
@@ -127,7 +131,7 @@ Two PDFs **clearly marked as placeholders, not real résumés**, are included fo
 - `label` sets the icon's tooltip and accessible name.
 - `defaultLanguage` is `zh` or `en`. Switching files does not translate their contents.
 - `filename` is the download name: use a filename ending in `.pdf`, without a directory.
-- An empty `src` shows that the language is not yet available. `enabled: false` hides the entire résumé entry point.
+- An empty `src` shows that the language is not yet available. `enabled: false` hides both the header icon and desktop file.
 - Each file must be no larger than 20 MB. Same-origin PDFs are recommended; external files require CORS permission. If cross-origin loading fails, the separate-open link remains available.
 - PDFs are rendered with the bundled PDF.js, not a browser PDF plugin. Reading, scrolling, or closing the résumé does not change the scene behind it or eject the disk.
 
@@ -140,11 +144,15 @@ Two PDFs **clearly marked as placeholders, not real résumés**, are included fo
 | Mouse wheel outside the CRT / − / + | Zoom the computer within a bounded range |
 | Reset | Return to the insertion position if a project is active, or the initial position otherwise |
 | Previous / Next | Switch projects, including when available disks are outside the zoomed view |
-| Left/right arrows, Enter/Space with the canvas focused | Select and insert a disk |
+| Left/right arrows, Enter/Space with the canvas focused | Select and insert a disk; Enter/Space opens a selected desktop résumé file |
+| Swipe the waiting disk row on a phone | Move only the real disks sideways; the computer and camera stay fixed |
+| Double-click / double-tap the desktop résumé file | Open the existing bilingual résumé dialog |
 
-The initial farthest position, insertion close-up, and manual near limit are controlled separately. Insertion framing prioritizes **the CRT and inserted floppy**; the computer casing and available disks may leave the frame. Different aspect ratios use different disk arrangements. Mobile layouts recalculate camera framing instead of reusing fixed desktop coordinates.
+The initial farthest position, insertion close-up, and manual near limit are controlled separately. Insertion framing prioritizes **the CRT and inserted floppy**; the computer casing and available disks may leave the frame. Desktop aspect ratios retain their existing arrangements. Phones keep the desktop row's real models, angles, lighting, and labels, with a fixed centered computer. A transparent native scroll region moves only the waiting meshes; it is not a separate thumbnail tray. Tapping inserts a disk from its current position. Automatic close-up framing accounts for the visible phone width.
 
-The page uses a fixed dynamic viewport without page-level scrollbars. Internal content such as PDFs, project iframes, and credits panels retains independent scrolling. `prefers-reduced-motion` is supported.
+The page uses a fixed dynamic viewport without page-level scrollbars. The mobile disk row, PDFs, project iframes, and credits panels retain independent scrolling. Header links and the résumé icon share equal spacing. `prefers-reduced-motion` is supported.
+
+While the models load, an inline dashed Happy Macintosh gently floats, blinks, and displays animated loading dots. It fades out only after the real models and first CRT texture have rendered, without artificial progress or an added delay. Failure stops the animation and asks the visitor to reload. Reduced-motion mode uses a static illustration.
 
 ## Tests and directory structure
 
@@ -154,7 +162,7 @@ Tests require Node.js 22 or later, with no npm dependencies to install:
 npm test
 ```
 
-Tests cover configuration validation, actual floppy models and labels, insertion dimensions and animation, camera limits, consistent introduction/interactive camera positions, iframe projection, PDF validation, and language switching. The release was verified with 66 tests.
+Tests cover configuration validation, actual floppy models and labels, insertion dimensions and animation, camera limits, disk-only mobile scrolling, consistent introduction/interactive camera positions, iframe projection, frosted pixels, delayed artwork recovery, loading states, desktop résumé activation, PDF validation, and language switching. Tests use template fixtures rather than a particular owner's project order.
 
 The optional [demo recorder](demo/README.md) is enabled with `?demo=record` and downloads WebM directly, without an upload endpoint or separate backend. It records this page's canvas and DOM only, not cross-origin project iframe contents.
 
@@ -166,6 +174,10 @@ macintosh-portfolio/
 ├── app.mjs / configuration.mjs
 ├── hero.mjs / scene-*.mjs      # 3D scene and animation
 ├── project-*.mjs               # Introductions and paper labels
+├── frosted-artwork.mjs         # Raster-safe background blur
+├── mobile-pan.mjs              # Desktop-sized mobile stage and disk scroll bounds
+├── scene-loading.mjs           # Loading / ready / error illustration states
+├── desktop-resume.mjs          # CRT file hit-testing and double-click activation
 ├── screen-portal.mjs           # Interactive websites inside the CRT
 ├── resume*.mjs / resume-preview.html
 ├── assets/                    # Models, screenshots, bilingual PDFs
@@ -183,6 +195,8 @@ Upload this directory's runtime files together with `assets/` and `vendor/`, pre
 Updating the template repository does not automatically publish your personal site. For GitHub Pages, configure the branch/directory or workflow to publish. If the repository root is published, the template lives at the site's `/macintosh-portfolio/` path.
 
 Upload only resources intended to be public. `tests/`, `docs/`, and legacy design tools are not needed at runtime and may be omitted from deployment. Keep `resume-preview.html`, `resume-preview.mjs`, and `vendor/pdfjs/` for résumé support.
+
+When upgrading an existing copy, keep your `config.json`, custom assets, and PDFs. Update the runtime HTML and modules together, including `desktop-resume.mjs`, `frosted-artwork.mjs`, `mobile-pan.mjs`, and `scene-loading.mjs`. Do not copy a personal site's root `index.html` with its fixed base URL; use this directory's relative-path entry point for root or subdirectory hosting.
 
 ## License and attribution
 

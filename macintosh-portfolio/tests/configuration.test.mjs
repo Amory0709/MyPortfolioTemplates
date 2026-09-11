@@ -4,7 +4,8 @@ import { readFileSync, existsSync } from 'node:fs';
 import { normalizeConfig, loadConfig, safeLink, applyConfig } from '../configuration.mjs';
 import { diskPlacement } from '../scene-layout.mjs';
 
-const raw = JSON.parse(readFileSync(new URL('../config.json', import.meta.url), 'utf8'));
+// Template contract tests use the reusable example, independent of live works.
+const raw = JSON.parse(readFileSync(new URL('../config.example.json', import.meta.url), 'utf8'));
 // Exercise optional navigation independently of the navigation-free defaults.
 const copy = () => ({ ...structuredClone(raw), navigation: [
   { label: 'About', href: '#about', screen: true },
@@ -13,6 +14,7 @@ const copy = () => ({ ...structuredClone(raw), navigation: [
   { label: 'Blog', href: '#blog' },
   { label: 'Contact', href: '$email', screen: true }
 ] });
+
 
 test('the shipped configuration preserves all eight projects and resolves shared email', () => {
   const config = normalizeConfig(raw);
@@ -131,7 +133,7 @@ test('branding, footer, navigation and safe text rendering share the normalized 
   assert.equal(doc.getElementById('socialLinks').children[0].rel, 'noopener noreferrer');
   assert.equal(doc.getElementById('socialLinks').children.at(-1).href, `mailto:${source.profile.email}`);
   applyConfig(normalizeConfig(raw), doc);
-  assert.equal(doc.getElementById('copyright').textContent, '© Amori Han· Respect to Steve Jobs · made with GPT-6 Astra');
+  assert.equal(doc.getElementById('copyright').textContent, `© ${raw.profile.name} · ${raw.footer.note}`);
   assert.equal(doc.getElementById('mainNav').children.length, 0);
   assert.equal(doc.getElementById('screenNav').children.length, 0);
   assert.equal(doc.getElementById('projectNavigation').hidden, true);

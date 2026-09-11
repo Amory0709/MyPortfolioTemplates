@@ -86,7 +86,7 @@ export function anchorFarthestView(frames, focus = FAR_REFERENCE_FOCUS) {
 }
 
 /** Closest point on the existing camera path containing the requested bounds. */
-export function projectViewFocus(frames, bounds, aspect, fill = .96) {
+export function projectViewFocus(frames, bounds, aspect, fill = .96, horizontalFill = fill) {
   const camera = new THREE.PerspectiveCamera(30, aspect, .1, 50);
   const corners = bounds.flatMap(boxCorners);
   const contains = focus => {
@@ -94,7 +94,7 @@ export function projectViewFocus(frames, bounds, aspect, fill = .96) {
     camera.position.copy(pose.position); camera.lookAt(pose.target); camera.updateMatrixWorld();
     return corners.every(corner => {
       const point = corner.clone().project(camera);
-      return Math.abs(point.x) <= fill && Math.abs(point.y) <= fill && point.z > -1 && point.z < 1;
+      return Math.abs(point.x) <= horizontalFill && Math.abs(point.y) <= fill && point.z > -1 && point.z < 1;
     });
   };
   let low = 0;
