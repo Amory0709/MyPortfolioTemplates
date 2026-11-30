@@ -51,7 +51,7 @@ Replace the corresponding fields with a configuration fragment such as:
   "email": "hello@example.com"
 },
 "socials": [
-  { "label": "GitHub", "icon": "github", "href": "https://github.com/your-username" },
+  { "label": "GitHub", "icon": "github", "href": "https://example.com/github" },
   { "label": "Email", "icon": "email", "href": "$email" }
 ],
 "footer": { "text": "", "note": "Made with care" }
@@ -63,7 +63,7 @@ Empty links are hidden. Navigation items can also specify `newTab` and `screen: 
 
 Each entry in the `projects` array represents one floppy disk.
 
-Array order controls the disks and previous/next navigation. To show newest first, order the entries yourself; the template does not infer dates from GitHub. Updating this template does not replace its examples with a personal site's project list. Example entry:
+The sample configuration sets `site.projectOrder` to `manual` to follow array order. Set it to `date-desc` or `date-asc` to sort by each project’s `date` (YYYY-MM or YYYY-MM-DD). Undated entries come last. Example entry:
 
 ```json
 {
@@ -94,11 +94,11 @@ Array order controls the disks and previous/next navigation. To show newest firs
 - Fullscreen introduction backgrounds always use proportional `cover` sizing, cropping instead of stretching. Legacy `fit` values remain valid configuration, but this layout uses `cover` even when `contain` or `concept` was specified.
 - PNG, JPG, WebP, and SVG images are supported. Same-origin assets are recommended. Cross-origin images need CORS permission; otherwise the image description is shown.
 
-Introductions have three layers: fullscreen project artwork, light frosted glass, and sharp title/body/button content. The blurred image is painted into a canvas before CRT rasterization, so the effect works inside the 3D screen without relying on CSS backdrop-filter support. Missing artwork uses a soft background; slow images recover and repaint when they finish loading, without requiring reinsertion.
+Liquid glass refracts the fullscreen artwork as the pointer moves. Text and controls are drawn separately. Set `screen.textTone` to `auto`, `light`, or `dark`, or specify `screen.textColor` as a six-digit hex color. Reduced motion freezes the refraction.
 
 The logical canvas is 640 × 480. Fallback heading/body/button font sizes are 48/22/22 px; existing configuration values still override them. Top-level `screen` settings provide defaults that each project's `screen` can override. Allowed size ranges are 24–60, 14–28, and 14–26 respectively. Very long text or maximum font sizes can overflow the fixed-size card.
 
-Example screenshots are in [assets/projects/](assets/projects/); see the [asset notes](assets/projects/README.md) for sources and third-party credits. Replace the images and copy so they accurately describe your own work.
+The eight [sample images](assets/projects/) are abstract patterns drawn for this template. Their links open [sample.html](sample.html) inside the CRT. Replace each project’s image, copy, and link in `config.json`.
 
 ## Open projects inside the Mac
 
@@ -162,7 +162,7 @@ Tests require Node.js 22 or later, with no npm dependencies to install:
 npm test
 ```
 
-Tests cover configuration validation, actual floppy models and labels, insertion dimensions and animation, camera limits, disk-only mobile scrolling, consistent introduction/interactive camera positions, iframe projection, frosted pixels, delayed artwork recovery, loading states, desktop résumé activation, PDF validation, and language switching. Tests use template fixtures rather than a particular owner's project order.
+Tests cover configuration validation, actual floppy models and labels, insertion dimensions and animation, camera limits, disk-only mobile scrolling, consistent introduction/interactive camera positions, iframe projection, liquid-glass contrast, delayed artwork recovery, loading states, desktop résumé activation, PDF validation, and language switching. Tests use template fixtures rather than a particular owner's project order.
 
 The optional [demo recorder](demo/README.md) is enabled with `?demo=record` and downloads WebM directly, without an upload endpoint or separate backend. It records this page's canvas and DOM only, not cross-origin project iframe contents.
 
@@ -174,7 +174,7 @@ macintosh-portfolio/
 ├── app.mjs / configuration.mjs
 ├── hero.mjs / scene-*.mjs      # 3D scene and animation
 ├── project-*.mjs               # Introductions and paper labels
-├── frosted-artwork.mjs         # Raster-safe background blur
+├── liquid-glass.mjs / mac-cursors.css    # CRT refraction and pixel pointers
 ├── mobile-pan.mjs              # Desktop-sized mobile stage and disk scroll bounds
 ├── scene-loading.mjs           # Loading / ready / error illustration states
 ├── desktop-resume.mjs          # CRT file hit-testing and double-click activation
@@ -198,7 +198,7 @@ To deploy a fork, select **Settings → Pages → Source → GitHub Actions**, t
 
 Upload only resources intended to be public. `tests/`, `docs/`, and legacy design tools are not needed at runtime and may be omitted from deployment. Keep `resume-preview.html`, `resume-preview.mjs`, and `vendor/pdfjs/` for résumé support.
 
-When upgrading an existing copy, keep your `config.json`, custom assets, and PDFs. Update the runtime HTML and modules together, including `desktop-resume.mjs`, `frosted-artwork.mjs`, `mobile-pan.mjs`, and `scene-loading.mjs`. Do not copy a personal site's root `index.html` with its fixed base URL; use this directory's relative-path entry point for root or subdirectory hosting.
+When upgrading, retain your configuration, assets, and PDFs. Copy the runtime HTML, modules, and cursor stylesheet together. Relative paths support root and subdirectory hosting.
 
 ## License and attribution
 
@@ -208,6 +208,6 @@ When upgrading an existing copy, keep your `config.json`, custom assets, and PDF
 - Three.js r160: [MIT](vendor/three/LICENSE).
 - html2canvas: [MIT](vendor/html2canvas.LICENSE).
 - PDF.js 5.6.205: [Apache-2.0](vendor/pdfjs/LICENSE); bundled runtime fonts and related files retain their own licenses.
-- Sample project screenshots, including maps, models, and page content within them, retain their respective source ownership and credits. See [preview sources](assets/projects/README.md).
+- The [sample artwork](assets/projects/README.md) is included with this template.
 
 Retain required attribution. The page's Model credits control continues to show model sources.

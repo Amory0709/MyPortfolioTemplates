@@ -8,13 +8,13 @@
 
 [打开模板在线演示](https://amory0709.github.io/MyPortfolioTemplates/)
 
-用彩色软盘选择作品，在 Macintosh 屏幕中阅读介绍、浏览图片，并直接与项目网页交互。
+插入彩色软盘，浏览八个虚构的设计练习。每张盘都能在 Macintosh 屏幕内打开对应的本地示例页。
 
 ![Macintosh portfolio preview](macintosh-portfolio/docs/preview.png)
 
 - 原始 3D Macintosh 和软盘模型、插入 / 退盘动画、滚轮缩放。
 - 手机端电脑固定，仅真实 3D 软盘行左右滑动，保留桌面角度，页面本身无滚动溢出。
-- 项目图片铺满屏幕，覆盖毛玻璃，上层展示清晰介绍和 View project 按钮。
+- 液态玻璃铺满 CRT，移动像素鼠标可看到折射和火彩变化，文字与 View project 按钮保持清晰。
 - 模型加载时显示虚线 Happy Macintosh 小动画，支持减少动态效果和加载失败状态。
 - 每个作品独立配置标题、简介、图片、链接及软盘颜色。
 - 项目介绍与交互网页共用机位，已插入的软盘保持可点击。
@@ -44,15 +44,15 @@ Fork 后，在 **Settings → Pages → Source → GitHub Actions** 中启用，
 
 编辑 [`macintosh-portfolio/config.json`](macintosh-portfolio/config.json)，或以 [`config.example.json`](macintosh-portfolio/config.example.json) 为起点。保存后刷新页面即可。线上站点需要重新上传修改后的文件。
 
-`projects` 数组决定软盘和前后切换顺序；需要从新到旧展示时，把新作品放在前面。模板保留示例作品，不导入个人主页的作品列表、日期或品牌配色。
+模板按数组顺序排列八张软盘。给项目添加 `date` 后，可以用 `site.projectOrder` 选择 `date-desc`（从新到旧）或 `date-asc`（从旧到新）。
 
-升级已有副本时，请保留自己的配置和素材，并复制更新后的运行文件，包括新增的加载动画、毛玻璃、手机软盘滑动、桌面简历模块。本次也包含右上角图标等间距和项目图片慢加载后的恢复修复。
+升级已有副本时，保留自己的配置和素材，同时更新 HTML、运行模块和 `mac-cursors.css`。
 
 详见 **[模板使用说明](macintosh-portfolio/README.zh-CN.md)**：配置字段、作品嵌入、简历、测试和静态部署。
 
 ## 许可与署名
 
-仓库代码采用 [MIT License](LICENSE)。第三方模型、运行库和示例项目素材保留各自许可，不因本仓库的 MIT 许可而改变。
+仓库代码采用 [MIT License](LICENSE)。第三方模型和运行库保留各自许可。
 
 尤其注意：随附 Macintosh 模型标注为 **CC BY-NC 4.0**，不是可自由商用的 MIT 素材。模型和运行库署名见 [模板许可说明](macintosh-portfolio/README.zh-CN.md#许可与署名)；页面底部也保留 Model credits。
 

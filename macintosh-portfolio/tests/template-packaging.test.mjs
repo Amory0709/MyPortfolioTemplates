@@ -12,7 +12,7 @@ test('all top-level relative module imports are included in the reusable templat
   }
   const html = readFileSync(new URL('index.html', root), 'utf8');
   assert.ok(!html.includes('<base '));
-  for (const file of ['desktop-resume.mjs', 'frosted-artwork.mjs', 'mobile-pan.mjs', 'scene-loading.mjs']) {
+  for (const file of ['desktop-resume.mjs', 'liquid-glass.mjs', 'mac-cursors.css', 'sample.html', 'mobile-pan.mjs', 'scene-loading.mjs']) {
     assert.ok(existsSync(new URL(file, root)));
   }
 });

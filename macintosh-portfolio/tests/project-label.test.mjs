@@ -50,8 +50,8 @@ test('each disk owns a unique texture containing its real title, color and numbe
     assert.ok(stub.fills.includes(project.color));
     return texture;
   });
-  assert.equal(new Set(textures.map(t => t.uuid)).size, 8);
-  assert.equal(new Set(textures.map(t => t.image)).size, 8);
+  assert.equal(new Set(textures.map(t => t.uuid)).size, projects.length);
+  assert.equal(new Set(textures.map(t => t.image)).size, projects.length);
   textures.forEach(t => t.dispose());
 });
 

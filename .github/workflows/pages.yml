@@ -35,8 +35,10 @@ jobs:
       - name: Stage static template
         run: |
           mkdir -p _site
-          cp macintosh-portfolio/*.html macintosh-portfolio/*.mjs macintosh-portfolio/config*.json _site/
+          cp macintosh-portfolio/*.html macintosh-portfolio/*.css macintosh-portfolio/*.mjs macintosh-portfolio/config*.json _site/
           cp -R macintosh-portfolio/assets macintosh-portfolio/vendor _site/
+          mkdir -p _site/demo
+          cp macintosh-portfolio/demo/recorder.mjs _site/demo/
           cp LICENSE _site/LICENSE
 
       - name: Configure GitHub Pages

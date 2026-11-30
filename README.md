@@ -8,13 +8,13 @@ Configurable, self-hostable portfolio templates. The repository currently includ
 
 [Open the live template demo](https://amory0709.github.io/MyPortfolioTemplates/)
 
-Select a project with a colorful floppy disk, read its introduction and view screenshots on the Macintosh screen, then interact with the actual project website inside the CRT.
+Insert a colorful floppy to explore one of eight fictional design studies. Each disk opens a local sample page inside the Macintosh screen.
 
 ![Macintosh portfolio preview](macintosh-portfolio/docs/preview.png)
 
 - Original 3D Macintosh and floppy disk models, insertion/ejection animations, and mouse-wheel zoom.
 - Mobile keeps the computer fixed while only the real 3D floppy row scrolls sideways, preserving desktop angles without page-level overflow.
-- Fullscreen project artwork behind frosted glass, with crisp introduction text and a View project button above it.
+- Pointer-reactive liquid glass fills the CRT. The text and View project button stay sharp, and a pixel cursor marks interactive elements.
 - An animated dashed Happy Macintosh while models load, with reduced-motion and failure states.
 - Per-project titles, descriptions, images, links, and floppy disk colors.
 - A shared camera position for project introductions and interactive websites; the inserted disk remains clickable.
@@ -44,15 +44,15 @@ For your own fork, select **Settings → Pages → Source → GitHub Actions**, 
 
 Edit [`macintosh-portfolio/config.json`](macintosh-portfolio/config.json), or start from [`config.example.json`](macintosh-portfolio/config.example.json). Save and refresh the page. For a hosted site, upload the changed files again.
 
-The `projects` array sets disk and previous/next order: put newer works first if you want newest-to-oldest browsing. The template keeps its example projects; it does not import a personal site's work list, dates, or brand colors.
+The template uses array order for its eight disks. To sort dated projects instead, set `site.projectOrder` to `date-desc` or `date-asc`.
 
-Updating an existing copy? Preserve your configuration and custom assets, and copy the updated runtime files, including the new loading, frosted-artwork, mobile-pan, and desktop-resume modules. Header icon spacing and recovery for slow-loading project artwork are also included.
+When updating a customized copy, keep your configuration and assets. Update the HTML, runtime modules, and `mac-cursors.css` together.
 
 See the **[English template guide](macintosh-portfolio/README.md)** for configuration fields, project embedding, résumés, tests, and static deployment.
 
 ## License and attribution
 
-Repository code is provided under the [MIT License](LICENSE). Third-party models, libraries, and sample project assets retain their own licenses; the repository's MIT license does not replace them.
+Repository code is provided under the [MIT License](LICENSE). Third-party models and libraries retain their own licenses.
 
 In particular, the bundled Macintosh model is licensed under **CC BY-NC 4.0** and is **not an unrestricted commercial-use MIT asset**. See [License and attribution](macintosh-portfolio/README.md#license-and-attribution) for model and library credits. The page also retains its Model credits control.
 

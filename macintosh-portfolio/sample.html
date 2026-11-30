@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sample project</title>
+  <link rel="stylesheet" href="./mac-cursors.css?v=1">
+  <style>
+    :root { color-scheme: light; background: #f7f1e6; color: #222820; font-family: ui-monospace, monospace; }
+    body { margin: 0; }
+    main { width: min(84%, 60rem); margin: 5vh auto; }
+    h1 { margin: .3em 0; font: 600 clamp(2rem, 6vw, 5rem)/1.05 system-ui, sans-serif; }
+    p { max-width: 55ch; line-height: 1.5; }
+    img { display: block; width: 100%; max-height: 55vh; object-fit: cover; margin-top: 2rem; }
+    [hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <p>Portfolio template</p>
+    <h1>Sample project</h1>
+    <p>This is a placeholder. Set the project link in <code>config.json</code> to open your own work here.</p>
+    <img id="artwork" alt="" hidden>
+  </main>
+  <script type="module">
+    import { loadConfig } from './configuration.mjs?v=8';
+    const config = await loadConfig();
+    function showSample() {
+      const project = config.projects.find(item => new URL(item.link, location.href).href === location.href);
+      document.querySelector('h1').textContent = project?.title || 'Sample project';
+      document.title = document.querySelector('h1').textContent;
+      const image = document.getElementById('artwork');
+      const artwork = project?.screen.image;
+      image.hidden = !artwork?.src;
+      if (artwork?.src) {
+        image.src = artwork.src;
+        image.alt = artwork.alt;
+      }
+    }
+    showSample();
+    addEventListener('hashchange', showSample);
+  </script>
+</body>
+</html>

@@ -19,13 +19,19 @@ const copy = () => ({ ...structuredClone(raw), navigation: [
 test('the shipped configuration preserves all eight projects and resolves shared email', () => {
   const config = normalizeConfig(raw);
   assert.equal(config.projects.length, 8);
-  assert.equal(config.projects[0].title, 'Sound of Humanity');
+  assert.deepEqual(JSON.parse(readFileSync(new URL('../config.json', import.meta.url), 'utf8')), raw);
   assert.equal(config.projects[0].embed.width, 1300);
   assert.equal(config.projects[0].embed.height, 980);
   assert.deepEqual(config.navigation, []);
   assert.equal(config.socials.at(-1).href, `mailto:${config.profile.email}`);
   assert.equal(config.site.pageTitle, `${config.profile.name} · ${config.profile.title}`);
-  assert.equal(config.projects.at(-1).link, '#');
+  assert.equal(new URL(config.socials[0].href).hostname, 'example.com');
+  assert.equal(new URL(config.socials[1].href).hostname, 'example.com');
+  assert.ok(config.profile.email.endsWith('@example.com'));
+  for (const project of config.projects) {
+    assert.match(project.link, /^\.\/sample\.html#[a-z-]+$/);
+    assert.equal(project.embed.url, project.link);
+  }
 });
 
 test('one profile edit drives derived branding; optional empty links disappear', () => {
@@ -41,15 +47,14 @@ test('one profile edit drives derived branding; optional empty links disappear',
   assert.equal(normalizeConfig(source).site.pageTitle, 'My custom title');
 });
 
-test('real projects own local preview images and the introduction has no initials badge', () => {
+test('sample projects own local preview images and the introduction has no initials badge', () => {
   const config=normalizeConfig(raw);
-  for (const project of config.projects.slice(0,5)) {
+  for (const project of config.projects) {
     assert.match(project.screen.image.src,/^\.\/assets\/projects\//);
     assert.ok(existsSync(new URL(`../${project.screen.image.src}`,import.meta.url)));
     assert.equal(project.screen.image.fit,'cover');
   }
-  assert.equal(new Set(config.projects.slice(0,5).map(p=>p.screen.image.src)).size,5);
-  assert.ok(config.projects.slice(5).every(p=>p.screen.image.src===''));
+  assert.equal(new Set(config.projects.map(p=>p.screen.image.src)).size,config.projects.length);
   const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
   assert.ok(!html.includes('id="profileInitials"'));
 });
@@ -107,7 +112,7 @@ test('project presentation inherits defaults and accepts independent artwork/typ
 });
 
 test('one to eight projects have distinct, finite home positions in every layout', () => {
-  for (let count = 1; count <= 8; count++) for (const mode of ['portrait', 'row', 'wide']) {
+  for (let count = 1; count <= 8; count++) for (const mode of ['portrait', 'row']) {
     const points = Array.from({ length: count }, (_, i) => diskPlacement(i, mode, count).position.toArray());
     assert.ok(points.flat().every(Number.isFinite));
     assert.equal(new Set(points.map(p => p.join(','))).size, count);

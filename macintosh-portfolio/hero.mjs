@@ -3,10 +3,11 @@ import { GLTFLoader } from './vendor/three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from './vendor/three/addons/environments/RoomEnvironment.js';
 import html2canvas from './vendor/html2canvas.esm.js';
 import { CameraFocus, wheelPixels } from './camera-focus.mjs?v=4';
-import { sceneLayout, diskPlacement, sceneCameraFrames, cameraPose, projectViewFocus, anchorFarthestView, FAR_REFERENCE_FOCUS } from './scene-layout.mjs?v=8';
+import { sceneLayout, diskPlacement, sceneCameraFrames, cameraPose, projectViewFocus, anchorFarthestView, FAR_REFERENCE_FOCUS } from './scene-layout.mjs?v=9';
 import { MOBILE_PAN_QUERY, sceneStageWidth, resizedScrollLeft } from './mobile-pan.mjs';
-import { ScreenPortal } from './screen-portal.mjs?v=2';
-import { projectScreen } from './project-screen.mjs?v=5';
+import { ScreenPortal } from './screen-portal.mjs?v=3';
+import { projectScreen } from './project-screen.mjs?v=8';
+import { LiquidGlassMaterial, captureGlassArtwork, applyGlassTextContrast, isolateGlassForeground } from './liquid-glass.mjs?v=10';
 import { createProjectLabelTexture, mapLabelGeometry } from './project-label.mjs';
 import { setSceneLoadState } from './scene-loading.mjs';
 import { DesktopResume } from './desktop-resume.mjs';
@@ -29,6 +30,8 @@ export class HeroView {
     this.raycaster = new THREE.Raycaster();
     this.targetPointer = new THREE.Vector2();
     this.pointer = new THREE.Vector2();
+    this.targetGlassPointer = new THREE.Vector2();
+    this.glassPointer = new THREE.Vector2();
     this.cameraFocus = new CameraFocus();
     this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.panQuery = window.matchMedia(MOBILE_PAN_QUERY);
@@ -73,10 +76,16 @@ export class HeroView {
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(this.viewport || canvas);
     canvas.addEventListener('pointermove', event => this.onPointerMove(event));
-    canvas.addEventListener('pointerleave', () => {
+    this.diskScroll?.addEventListener('pointermove', event => this.onPointerMove(event));
+    const resetPointer = () => {
       this.targetPointer.set(0, 0);
+      this.targetGlassPointer.set(0, 0);
+      this.canvas.style.removeProperty('cursor');
+      this.diskScroll?.style.removeProperty('cursor');
       this.setHovered(-1);
-    });
+    };
+    canvas.addEventListener('pointerleave', resetPointer);
+    this.diskScroll?.addEventListener('pointerleave', resetPointer);
     canvas.addEventListener('click', event => this.onClick(event));
     this.diskScroll?.addEventListener('scroll', () => {
       this.diskScrollTime = performance.now();
@@ -265,8 +274,12 @@ export class HeroView {
     const inserted = boundsAt(this.seatedPosition(), new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)), this.insertScale);
     this.cameraFrames = sceneCameraFrames(this.macBounds, homes, inserted, this.camera.aspect, this.layoutMode, this.screenBounds);
     const bounds = [this.macBounds, ...homes, inserted];
-    // Preserve the saved desktop composition; fit all disks on narrow phones.
-    const anchor = this.mobile ? Math.min(FAR_REFERENCE_FOCUS, projectViewFocus(this.cameraFrames, bounds, this.camera.aspect)) : FAR_REFERENCE_FOCUS;
+    // Preserve the saved composition where it fits. Short desktop viewports
+    // must not crop the foreground row when rebasing the far/zero camera pose.
+    const needsSafetyFit = this.mobile || (!this.panScene && this.camera.aspect > 2.25);
+    const anchor = needsSafetyFit
+      ? Math.min(FAR_REFERENCE_FOCUS, projectViewFocus(this.cameraFrames, bounds, this.camera.aspect))
+      : FAR_REFERENCE_FOCUS;
     anchorFarthestView(this.cameraFrames, anchor);
     // User-approved insertion view (2026-09-10 21:46): prioritize the CRT
     // and seated disk, not the waiting row or the full computer casing.
@@ -345,18 +358,32 @@ export class HeroView {
 
   async paintScreen() {
     const revision = ++this.screenRevision;
+    const glass = this.inner.classList.contains('has-project');
+    // Snapshot the current crop before awaiting the foreground raster, so a
+    // slow response cannot mix two projects. screenRevision rejects stale work.
+    const artwork = glass ? captureGlassArtwork(document) : null;
+    if (glass) applyGlassTextContrast(document, artwork);
     const bitmap = await html2canvas(this.inner, {
-      backgroundColor: '#151615', scale: 2, logging: false, scrollX: 0, scrollY: 0, useCORS: true
+      backgroundColor: glass ? null : '#151615', scale: 2, logging: false, scrollX: 0, scrollY: 0, useCORS: true,
+      onclone: glass ? isolateGlassForeground : undefined
     });
     if (revision !== this.screenRevision) return;
-    const previous = this.screen.material.map;
+    const previous = this.screen.material;
     const texture = new THREE.CanvasTexture(bitmap);
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
-    this.screen.material.color.set('#ffffff');
-    this.screen.material.map = texture;
-    this.screen.material.needsUpdate = true;
-    previous?.dispose();
+    if (glass) {
+      const background = new THREE.CanvasTexture(artwork);
+      background.colorSpace = THREE.SRGBColorSpace;
+      background.anisotropy = texture.anisotropy;
+      this.screen.material = new LiquidGlassMaterial(texture, background);
+      this.screen.material.update(performance.now(), this.glassPointer, this.reducedMotion);
+    } else {
+      this.screen.material = new THREE.MeshBasicMaterial({ map: texture, toneMapped: false });
+    }
+    if (!(previous instanceof LiquidGlassMaterial)) previous.map?.dispose();
+    previous.dispose();
+    this.sceneDirty = true;
   }
 
   hit(event) {
@@ -368,13 +395,21 @@ export class HeroView {
 
   onPointerMove(event) {
     if (!this.mac) return;
+    const hit = this.hit(event);
+    if (hit?.object === this.screen && hit.uv) this.targetGlassPointer.copy(hit.uv).multiplyScalar(2).subScalar(1);
+    else this.targetGlassPointer.set(0, 0);
+    const floppyIndex = hit?.object.userData.floppyIndex ?? -1;
+    const resumeHit = this.active === -1 && hit?.object === this.screen && this.desktopResume?.hit(hit.uv);
+    const clickable = resumeHit || hit && (floppyIndex !== -1 || hit.object === this.screen && this.active !== -1);
+    this.canvas.style.cursor = clickable
+      ? 'var(--mac-cursor-pointer, pointer)' : 'var(--mac-cursor-default, default)';
+    if (this.diskScroll) this.diskScroll.style.cursor = this.canvas.style.cursor;
+    // Compact layouts disable disk hover, but glass still responds to a mouse
+    // or touch pointer within the screen.
     if (this.panScene) return;
     const ndc = pointerNDC(event, this.canvas.getBoundingClientRect());
     this.targetPointer.copy(ndc);
-    const hit = this.hit(event);
-    this.setHovered(hit?.object.userData.floppyIndex ?? -1);
-    const resumeHit = this.active === -1 && hit?.object === this.screen && this.desktopResume?.hit(hit.uv);
-    this.canvas.style.cursor = resumeHit || hit && (this.hovered !== -1 || hit.object === this.screen && this.active !== -1) ? 'pointer' : 'default';
+    this.setHovered(floppyIndex);
   }
 
   onWheel(event) {
@@ -406,7 +441,7 @@ export class HeroView {
     this.desktopResume?.clear();
     const index = hit?.object.userData.floppyIndex;
     if (index !== undefined) { this.insert(index); return; }
-    if (hit?.object === this.screen && this.active !== -1 && hit.uv) {
+    if (hit?.object === this.screen && this.active !== -1 && !this.portal?.active && hit.uv) {
       const root = this.inner.getBoundingClientRect();
       const x = hit.uv.x * root.width, y = (1 - hit.uv.y) * root.height;
       for (const link of this.inner.querySelectorAll('.project-card a, .project-card button')) {
@@ -506,7 +541,7 @@ export class HeroView {
 
   openProject() {
     const project = this.projects[this.active];
-    if (!project) return;
+    if (!project || this.portal?.active) return;
     if (!this.canEmbed()) {
       if (project.link !== '#') window.open(project.link, '_blank', 'noopener,noreferrer');
       return;
@@ -517,6 +552,7 @@ export class HeroView {
     // Intro and live project share the camera, including any manual zoom.
     this.screen.material.color.set('#151615');
     this.targetPointer.set(0, 0); this.pointer.set(0, 0);
+    this.targetGlassPointer.set(0, 0); this.glassPointer.set(0, 0);
     document.getElementById('activeProjectLink').textContent = '← Intro';
     const external = document.getElementById('externalProjectLink');
     external.href = project.link !== '#' ? project.link : project.embed.url;
@@ -578,6 +614,10 @@ export class HeroView {
   tick(time) {
     this.frame = requestAnimationFrame(next => this.tick(next));
     this.pointer.lerp(this.targetPointer, 0.06);
+    this.glassPointer.lerp(this.targetGlassPointer, 0.10);
+    if (!this.portal?.active && this.screen?.material instanceof LiquidGlassMaterial) {
+      this.screen.material.update(time, this.glassPointer, this.reducedMotion);
+    }
     this.updateCamera(time);
     this.updateDiskScroll();
     let objectsMoving = false;

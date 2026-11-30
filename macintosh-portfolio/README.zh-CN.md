@@ -51,7 +51,7 @@ python3 -m http.server 4173 --bind 127.0.0.1
   "email": "hello@example.com"
 },
 "socials": [
-  { "label": "GitHub", "icon": "github", "href": "https://github.com/your-username" },
+  { "label": "GitHub", "icon": "github", "href": "https://example.com/github" },
   { "label": "Email", "icon": "email", "href": "$email" }
 ],
 "footer": { "text": "", "note": "Made with care" }
@@ -63,7 +63,7 @@ python3 -m http.server 4173 --bind 127.0.0.1
 
 每个 `projects` 数组元素对应一张软盘。
 
-数组顺序同时决定软盘排列与前后切换顺序。需要从新到旧展示时，请自行排列条目；模板不会从 GitHub 自动推断日期。升级模板不会把示例作品替换成某个人的作品列表。例如：
+模板使用 `site.projectOrder: "manual"`，按数组顺序排列。添加项目日期 `date`（YYYY-MM 或 YYYY-MM-DD）后，可选 `date-desc` 从新到旧或 `date-asc` 从旧到新。缺少日期的条目排在最后。例如：
 
 ```json
 {
@@ -94,11 +94,11 @@ python3 -m http.server 4173 --bind 127.0.0.1
 - 全屏介绍背景统一等比填满裁切，不会拉伸图片。旧 `fit` 值仍是有效配置，但此布局始终使用 `cover`，包括原来填写 `contain` 或 `concept` 的情况。
 - PNG、JPG、WebP、SVG 可作为配图。推荐同站点资源；跨域图片需要允许 CORS，否则显示图片说明。
 
-介绍采用三层布局：全屏项目图片、浅色毛玻璃，以及最上层清晰的标题、正文和按钮。模糊图层在 CRT 栅格化前绘制到 canvas，因此在 3D 屏幕内同样生效，不依赖 CSS backdrop-filter 支持。没有图片时使用柔和底色；慢速图片加载完成后自动恢复并重绘，不需要重新插盘。
+液态玻璃覆盖整个屏幕，随着鼠标移动折射背景。文字和按钮单独绘制。可将 `screen.textTone` 设为 `auto`、`light` 或 `dark`，也可用六位十六进制值指定 `screen.textColor`。开启减少动态后，折射效果保持静止。
 
 逻辑画布为 640 × 480；标题 / 正文 / 按钮的回退默认值为 48 / 22 / 22 px，已有配置中的数值仍然优先。顶层 `screen` 定义全局默认值，单个项目的 `screen` 可覆盖。允许字号范围分别为 24-60、14-28、14-26；极长文案或最大字号可能超出固定大小的卡片。
 
-示例截图位于 [assets/projects/](assets/projects/)，来源及第三方内容署名见 [素材说明](assets/projects/README.md)。替换这些图片和文案，使其准确反映自己的作品。
+八张[示例图](assets/projects/)是专为模板绘制的抽象图案。每个项目在 CRT 中打开对应的[本地占位页](sample.html)。在 `config.json` 里替换图片、文案和链接即可。
 
 ## 在 Mac 中打开项目
 
@@ -162,7 +162,7 @@ python3 -m http.server 4173 --bind 127.0.0.1
 npm test
 ```
 
-测试涵盖配置校验、软盘真实模型与标签、插入尺寸及动画、相机边界、手机仅软盘滑动、介绍 / 交互机位一致性、iframe 投影、毛玻璃像素、图片慢加载恢复、加载状态、桌面简历激活、PDF 校验与语言切换。测试使用模板示例，不绑定某个使用者的作品顺序。
+测试涵盖配置校验、软盘真实模型与标签、插入尺寸及动画、相机边界、手机仅软盘滑动、介绍 / 交互机位一致性、iframe 投影、液态玻璃文字对比度、图片慢加载恢复、加载状态、桌面简历激活、PDF 校验与语言切换。测试使用模板示例，不绑定某个使用者的作品顺序。
 
 可选的 [Demo 录制工具](demo/README.md) 使用 `?demo=record` 开启，直接下载 WebM，无需上传接口或独立后端。它只记录本页面的画布和 DOM，不包含跨域项目 iframe 的内容。
 
@@ -174,7 +174,7 @@ macintosh-portfolio/
 ├── app.mjs / configuration.mjs
 ├── hero.mjs / scene-*.mjs      # 3D 场景与动画
 ├── project-*.mjs               # 介绍、纸标签
-├── frosted-artwork.mjs         # 兼容 CRT 栅格化的背景模糊
+├── liquid-glass.mjs / mac-cursors.css    # CRT 折射和像素鼠标
 ├── mobile-pan.mjs              # 手机的桌面比例场景与软盘滑动边界
 ├── scene-loading.mjs           # 加载中 / 就绪 / 错误状态
 ├── desktop-resume.mjs          # CRT 文件命中检测与双击激活
@@ -198,7 +198,7 @@ macintosh-portfolio/
 
 只上传需要公开的资源。`tests/`、`docs/` 和旧设计工具不影响模板运行，部署时可省略；不要遗漏简历的 `resume-preview.html`、`resume-preview.mjs` 或 `vendor/pdfjs/`。
 
-升级已有副本时，请保留自己的 `config.json`、素材和 PDF，同时更新运行时 HTML 与模块，包括 `desktop-resume.mjs`、`frosted-artwork.mjs`、`mobile-pan.mjs`、`scene-loading.mjs`。不要复制个人站点根目录里带固定 base 地址的 `index.html`；使用本目录的相对路径入口，以支持站点根目录或子目录部署。
+升级时保留自己的配置、素材和 PDF，同时更新运行时 HTML、模块和像素光标样式。使用模板的相对路径入口，可部署到根目录或子目录。
 
 ## 许可与署名
 
@@ -208,6 +208,6 @@ macintosh-portfolio/
 - Three.js r160：[MIT](vendor/three/LICENSE)。
 - html2canvas：[MIT](vendor/html2canvas.LICENSE)。
 - PDF.js 5.6.205：[Apache-2.0](vendor/pdfjs/LICENSE)，运行所需字体等文件随包保留其许可证。
-- 示例项目截图以及截图内的地图、模型和页面内容仍归各自来源，见 [预览来源](assets/projects/README.md)。
+- [示例图案](assets/projects/README.md)随模板提供。
 
 请保留必要署名；原页面的 Model credits 入口仍可查看模型来源。

@@ -545,16 +545,18 @@
     #artworkFallback { padding: 18px; font: 18px/1.4 sans-serif; }
     .without-artwork .pc-right { display: none; }
     .without-artwork .pc-desc { flex: 1; padding-top: 12px; }
-    /* Full-bleed artwork, raster-safe frosted glass, then crisp foreground copy. */
+    /* Sharp artwork and a transparent foreground, composited by the liquid-glass CRT material. */
     .project-card { inset: 0; padding: 0; gap: 0; border: 0; border-radius: 0; background: #dce3ed; }
     .pc-background { position: absolute; inset: 0; z-index: 0; overflow: hidden; }
     .pc-background .pc-cover { position: absolute; inset: 0; width: 100%; height: 100%; }
     .pc-frost { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
     .pc-frost[hidden] { display: none; }
-    .pc-glass { position: absolute; inset: 0; z-index: 2; background: linear-gradient(115deg, rgba(248,250,255,.86), rgba(248,250,255,.60) 65%, rgba(248,250,255,.36)); }
+    .pc-glass { position: absolute; inset: 0; z-index: 2; background: linear-gradient(115deg, rgba(238,250,255,.64), rgba(243,231,255,.24) 65%, rgba(194,247,241,.12)); border: 2px solid rgba(255,255,255,.8); border-radius: 26px; margin: 0; box-shadow: inset 0 0 12px rgba(255,255,255,.6); }
     .pc-content { position: relative; z-index: 3; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 22px; min-height: 0; height: 100%; padding: 44px 48px; }
     .pc-content .pc-title { font-size: var(--screen-title-size, 48px); line-height: 1.05; border: 0; padding: 0; margin: 0; max-width: 100%; letter-spacing: -.035em; color: #101623; }
     .pc-content .pc-desc { flex: 0 0 auto; padding: 0; max-width: 500px; font-size: var(--screen-description-size, 22px); line-height: 1.4; color: #263244; }
+    .pc-content .pc-title, .pc-content .pc-desc { text-shadow: none; }
+    .pc-content .pc-desc { color: #101623; font-weight: 500; }
     .pc-content .pc-cta { align-self: flex-start; margin: 6px 0 0; padding: 14px 22px; font-size: var(--screen-button-size, 22px); border: 1px solid #152133; border-radius: 28px; background: #152133; color: #fff; box-shadow: none; }
     .pc-content .pc-cta:hover { background: #263a55; }
     .pc-content .pc-cta:focus-visible { outline: 3px solid #152133; outline-offset: 4px; }
@@ -632,6 +634,7 @@
       .scene-controls { grid-row: 3; }
     }
   </style>
+  <link rel="stylesheet" href="./mac-cursors.css?v=1" />
 </head>
 <body>
 
@@ -786,7 +789,7 @@
   }
   </script>
 
-  <script type="module" src="./app.mjs?v=19"></script>
+  <script type="module" src="./app.mjs?v=33"></script>
   <noscript><p class="startup-error">Please enable JavaScript to load this 3D portfolio.</p></noscript>
 
 </body>
